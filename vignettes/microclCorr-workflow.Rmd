@@ -144,7 +144,7 @@ rf_model <- train_rf(
 LSTM models capture temporal memory and thermal inertia. Because LSTM models rely on TensorFlow and Keras via `reticulate`, verify or configure the environment at the start of your session:
 
 ```r
-# Check or configure Python/TensorFlow environment
+# Check or configure Python/TensorFlow environment (asks before installing if missing)
 setup_tensorflow()
 ```
 
@@ -386,7 +386,7 @@ Notice that `correct_predictions()` seamlessly returns the original mechanistic 
 For time series exhibiting significant thermal inertia, an LSTM recurrent neural network can be trained and deployed using the exact same workflow:
 
 ```{r lstm-pipeline, eval = FALSE}
-# 0. Configure Python and TensorFlow environment
+# 0. Configure Python and TensorFlow environment (asks before installing if missing)
 setup_tensorflow()
 
 # 1. Feature normalization (min-max scaling fit on training set)

@@ -28,9 +28,12 @@ load_prepared_csv_data(
 
 \item{datetime_col}{Name of the datetime column.}
 
-\item{microhabitat_levels}{Optional character vector specifying all expected microhabitat levels.}
+\item{microhabitat_levels}{Optional character vector specifying all expected microhabitat
+levels. Useful when loading train and test CSVs separately so that one-hot encoded
+columns match even if some levels are absent from a split.}
 
-\item{na.strings}{Character vector of strings to interpret as NA when reading the CSV.}
+\item{na.strings}{Character vector of strings to interpret as NA when reading the CSV
+(default includes "NA", "N/A", "null", "NULL", "NaN", "").}
 }
 \value{
 A data.frame with parsed datetime and (optionally) one-hot encoded microhabitat.
@@ -45,5 +48,5 @@ loaded <- load_prepared_csv_data(csv_path)
 head(loaded[, c("time", "microhabitat", "predicted", "residual")])
 }
 \seealso{
-\code{\link{prepare_dataframe}}
+\code{\link{prepare_dataframe}} for preparing an in-memory data.frame.
 }

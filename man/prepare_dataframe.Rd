@@ -26,7 +26,9 @@ prepare_dataframe(
 
 \item{datetime_col}{Name of the datetime column.}
 
-\item{microhabitat_levels}{Optional character vector specifying all expected microhabitat levels.}
+\item{microhabitat_levels}{Optional character vector specifying all expected microhabitat
+levels. Useful when preparing train and test sets separately so that one-hot encoded
+columns match even if some levels are absent from a split.}
 
 \item{complete_cases}{Logical. Whether to drop incomplete rows with a warning (default \code{TRUE}).}
 
@@ -46,5 +48,5 @@ prepared <- prepare_dataframe(microclimate_sample)
 head(prepared[, c("time", "microhabitat", "predicted", "residual")])
 }
 \seealso{
-\code{\link{load_prepared_csv_data}}
+\code{\link{load_prepared_csv_data}} for loading and preparing directly from a CSV file.
 }

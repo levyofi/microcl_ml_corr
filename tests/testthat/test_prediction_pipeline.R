@@ -259,6 +259,45 @@ test_that("check_lstm_environment returns boolean when error = FALSE", {
   expect_true(is.logical(res))
 })
 
+test_that("setup_tensorflow non-interactive default and FALSE refuse unattended installs", {
+  old_py <- Sys.getenv("RETICULATE_PYTHON", unset = NA)
+  old_inter <- getOption("microclCorr.interactive")
+  old_ask <- getOption("askYesNo")
+  on.exit({
+    if (is.na(old_py)) Sys.unsetenv("RETICULATE_PYTHON") else Sys.setenv(RETICULATE_PYTHON = old_py)
+    options(microclCorr.interactive = old_inter, askYesNo = old_ask)
+  }, add = TRUE)
+
+  # Point RETICULATE_PYTHON to a non-existent binary so missing components are guaranteed
+  Sys.setenv(RETICULATE_PYTHON = "/nonexistent/python_for_test")
+
+  # 1. Default (NULL) in non-interactive mode must stop with error mentioning install_if_missing = TRUE
+  options(microclCorr.interactive = FALSE)
+  expect_error(
+    setup_tensorflow(envname = "nonexistent_test_env"),
+    "install_if_missing = TRUE"
+  )
+
+  # 2. Explicit FALSE must stop with error
+  expect_error(
+    setup_tensorflow(envname = "nonexistent_test_env", install_if_missing = FALSE),
+    "missing components"
+  )
+
+  # 3. Interactive mode where user declines confirmation must cancel without installing
+  options(microclCorr.interactive = TRUE, askYesNo = function(...) FALSE)
+  expect_error(
+    suppressMessages(setup_tensorflow(envname = "nonexistent_test_env")),
+    "cancelled by user"
+  )
+
+  # 4. Invalid install_if_missing values must error cleanly
+  expect_error(
+    setup_tensorflow(install_if_missing = NA),
+    "'install_if_missing' must be NULL, TRUE, or FALSE"
+  )
+})
+
 test_that("prepare_dataframe handles in-memory data frames with character and POSIXct datetimes", {
   # 1. Non-data.frame error
   expect_error(prepare_dataframe("not_a_df"), "df must be a data.frame")

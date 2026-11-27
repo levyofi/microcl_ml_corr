@@ -74,9 +74,11 @@ Rscript -e 'install.packages(c("knitr", "testthat", "ranger", "keras3", "tensorf
 
 # Download the microclCorr_0.1.0.tar.gz file from the repository
 
-# Run R CMD check on the built tarball (--no-manual skips PDF manual generation if LaTeX/pdflatex is not installed)
+# Run R CMD check on the built tarball
 R CMD check --no-manual microclCorr_0.1.0.tar.gz
 ```
+
+The `--no-manual` flag only skips building the PDF reference manual, which requires a LaTeX installation. If LaTeX is installed, you can delete the flag; the check result is the same (0 errors, 0 warnings, 0 notes).
 
 ---
 
@@ -124,7 +126,7 @@ library(microclCorr)
 setup_tensorflow()
 ```
 
-`setup_tensorflow()` automatically discovers an existing Python environment with TensorFlow configured (such as an active Conda environment, a virtual environment, or `RETICULATE_PYTHON`). If not already available, it installs any missing required R packages (`reticulate`, `tensorflow`, `keras3`) and configures a dedicated virtual environment with TensorFlow and Keras.
+`setup_tensorflow()` automatically discovers an existing Python environment with TensorFlow configured (such as an active Conda environment, a virtual environment, or `RETICULATE_PYTHON`). If not already available, it lists what is missing and—after asking for confirmation in interactive sessions (or when `install_if_missing = TRUE` is passed in scripts)—installs any missing required R packages (`reticulate`, `tensorflow`, `keras3`) and configures a dedicated virtual environment (`microcl_env`) with TensorFlow and Keras.
 
 ---
 

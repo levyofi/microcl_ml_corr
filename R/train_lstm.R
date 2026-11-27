@@ -25,12 +25,11 @@ build_lstm <- function(input_shape,
                        n_layers = 2,
                        dropout = 0.1,
                        lr = 0.001) {
-
   check_keras3()
   model <- keras3::keras_model_sequential(input_shape = input_shape)
 
   for (i in seq_len(n_layers)) {
-    return_seq <- (i < n_layers)  # return sequences for all but last LSTM
+    return_seq <- (i < n_layers) # return sequences for all but last LSTM
     model |> keras3::layer_lstm(
       units = n_units,
       return_sequences = return_seq
@@ -107,7 +106,6 @@ train_lstm <- function(train_X, train_y,
                        batch_size = 32,
                        patience = 10,
                        seed = 42) {
-
   check_keras3()
   check_tensorflow()
 
@@ -117,12 +115,15 @@ train_lstm <- function(train_X, train_y,
   } else {
     tensorflow::tf$random$set_seed(as.integer(seed))
   }
-  tryCatch({
-    py_rnd <- reticulate::import("random", delay_load = FALSE)
-    py_rnd$seed(as.integer(seed))
-    py_np <- reticulate::import("numpy.random", delay_load = FALSE)
-    py_np$seed(as.integer(seed))
-  }, error = function(e) NULL)
+  tryCatch(
+    {
+      py_rnd <- reticulate::import("random", delay_load = FALSE)
+      py_rnd$seed(as.integer(seed))
+      py_np <- reticulate::import("numpy.random", delay_load = FALSE)
+      py_np$seed(as.integer(seed))
+    },
+    error = function(e) NULL
+  )
   set.seed(seed)
 
   input_shape <- c(dim(train_X)[2], dim(train_X)[3])
@@ -175,12 +176,17 @@ train_lstm <- function(train_X, train_y,
 #' @examples
 #' \dontrun{
 #' if (requireNamespace("keras3", quietly = TRUE) &&
-#'     requireNamespace("tensorflow", quietly = TRUE)) {
+#'   requireNamespace("tensorflow", quietly = TRUE)) {
 #'   data(microclimate_sample)
-#'   splits <- split_train_val_test(microclimate_sample, train_pct = 0.6, val_pct = 0.2, block_days = 2, seed = 42)
+#'   splits <- split_train_val_test(
+#'     microclimate_sample,
+#'     train_pct = 0.6, val_pct = 0.2, block_days = 2, seed = 42
+#'   )
 #'   scaled <- lstm_scaling(splits$train, splits$val, splits$test)
-#'   lstm_data <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test,
-#'                                           window_size = 2, ts_names_col = "time_series_doc")
+#'   lstm_data <- lstm_specific_preprocessing(
+#'     scaled$train, scaled$val, scaled$test,
+#'     window_size = 2, ts_names_col = "time_series_doc"
+#'   )
 #'   hpo <- lstm_hypertuning(
 #'     train_X = lstm_data$train_dict$X, train_y = lstm_data$train_dict$y,
 #'     val_X = lstm_data$val_dict$X, val_y = lstm_data$val_dict$y,
@@ -200,7 +206,6 @@ lstm_hypertuning <- function(train_X, train_y, val_X, val_y,
                              batch_size = 32,
                              patience = 10,
                              seed = 123) {
-
   check_keras3()
   check_tensorflow()
   set.seed(seed)
@@ -221,9 +226,11 @@ lstm_hypertuning <- function(train_X, train_y, val_X, val_y,
       lr       = exp(runif(1, log(lr_range[1]), log(lr_range[2])))
     )
 
-    message(sprintf("Trial %d/%d: units=%d, layers=%d, dropout=%.2f, lr=%.6f",
-                    trial, n_trials, params$n_units, params$n_layers,
-                    params$dropout, params$lr))
+    message(sprintf(
+      "Trial %d/%d: units=%d, layers=%d, dropout=%.2f, lr=%.6f",
+      trial, n_trials, params$n_units, params$n_layers,
+      params$dropout, params$lr
+    ))
 
     model <- train_lstm(
       train_X, train_y, val_X, val_y,
@@ -250,9 +257,11 @@ lstm_hypertuning <- function(train_X, train_y, val_X, val_y,
     }
   }
 
-  message(sprintf("Best trial: units=%d, layers=%d, dropout=%.2f, lr=%.6f, val_mse=%.4f",
-                  best_params$n_units, best_params$n_layers,
-                  best_params$dropout, best_params$lr, best_val_loss))
+  message(sprintf(
+    "Best trial: units=%d, layers=%d, dropout=%.2f, lr=%.6f, val_mse=%.4f",
+    best_params$n_units, best_params$n_layers,
+    best_params$dropout, best_params$lr, best_val_loss
+  ))
 
   list(model = best_model, params = best_params, val_mse = best_val_loss)
 }

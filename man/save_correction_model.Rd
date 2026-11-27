@@ -28,9 +28,12 @@ Python pointers and providing a self-contained bundle across R sessions.
 \examples{
 data(microclimate_sample)
 feature_cols <- c("TAREF", "RH", "VREF", "SOLR")
-rf <- train_rf(microclimate_sample[, feature_cols], microclimate_sample$residual, num_trees = 5, tune = FALSE)
+rf <- train_rf(
+  microclimate_sample[, feature_cols],
+  microclimate_sample$residual,
+  num_trees = 5, tune = FALSE
+)
 tmp <- tempfile(fileext = ".rds")
-save_correction_model(rf, scaler = NULL, feature_cols = feature_cols, path = tmp)
+save_correction_model(rf, feature_cols = feature_cols, path = tmp)
 unlink(tmp)
 }
-

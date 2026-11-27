@@ -45,14 +45,14 @@ if (check_lstm_environment(error = FALSE)) {
 }
 ```
 
-### `setup_tensorflow()`
+### `setup_tensorflow(envname = "microcl_env", install_if_missing = NULL)`
 
-Configures a Python environment with TensorFlow and Keras, and sets environment variables (`RETICULATE_PYTHON`, `KERAS_HOME`) before `reticulate` binds to Python. Installs any missing required R packages (`reticulate`, `tensorflow`, `keras3`) and creates/configures a virtual environment (`microcl_env`) with TensorFlow and Keras if no existing environment is found.
+Checks for an existing Python environment with TensorFlow and Keras, and sets environment variables (`RETICULATE_PYTHON`, `KERAS_HOME`) before `reticulate` binds to Python. If any required R packages (`reticulate`, `tensorflow`, `keras3`) or the Python environment are missing, installs and configures them into a virtual environment (`microcl_env`) after asking for user confirmation.
 
 **Parameters**
 
 - `envname`: Character string. Name of the virtual environment to use or create (default: `"microcl_env"`).
-- `install_if_missing`: Logical. If `TRUE` (default), automatically installs missing required R packages and creates/configures the Python virtual environment if needed.
+- `install_if_missing`: Logical or `NULL` (default: `NULL`). When `NULL`, asks for confirmation once via `utils::askYesNo()` in interactive sessions and stops with an informative error in non-interactive sessions. When `TRUE`, installs without prompting (for scripts/CI). When `FALSE`, verifies only and throws an error if anything is missing.
 
 **Returns** Invisible file path to the Python executable, or `NULL`.
 

@@ -21,4 +21,7 @@
 ^inst/examples/.*\.rds$
 ^QA_TEST_PLAN\.md$
 ^QA_TEST_REPORT\.md$
+^FUNCTIONS\.md$
+^LICENSE\.md$
+^keras\.json$
 

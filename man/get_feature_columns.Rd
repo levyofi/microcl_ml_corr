@@ -35,4 +35,3 @@ data(microclimate_sample)
 feature_cols <- get_feature_columns(microclimate_sample)
 print(feature_cols)
 }
-

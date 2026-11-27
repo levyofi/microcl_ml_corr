@@ -39,10 +39,10 @@ If \code{NULL}, inferred using \code{\link{get_feature_columns}}.}
 }
 \value{
 Data.frame with columns:
-  \item{datetime}{Timestamps matching prediction points}
-  \item{base_prediction}{Original uncorrected predictions from NicheMapR}
-  \item{correction}{Predicted residual error corrections}
-  \item{corrected_prediction}{Final corrected microclimate predictions (\code{base_prediction + correction})}
+\item{datetime}{Timestamps matching prediction points}
+\item{base_prediction}{Original uncorrected predictions from NicheMapR}
+\item{correction}{Predicted residual error corrections}
+\item{corrected_prediction}{Final corrected microclimate predictions (\code{base_prediction + correction})}
 }
 \description{
 Takes a trained model (Random Forest or LSTM) and new NicheMapR microclimate
@@ -52,32 +52,32 @@ predictions alongside base predictions and timestamps.
 \details{
 \subsection{What to do before calling \code{correct_predictions}}{
 \enumerate{
-  \item \strong{Prepare new data in original units (unscaled)}:
-    Ensure \code{new_data} is a \code{data.frame} containing the base model
-    predictions (\code{prediction_col}, default \code{"predicted"}), timestamps
-    (\code{datetime_col}, default \code{"time"}), and all predictor variables
-    (\code{feature_cols}). If loaded from CSV, use \code{\link{load_prepared_csv_data}};
-    if already in-memory, use \code{\link{prepare_dataframe}}.
-    \emph{Important:} Do NOT pre-scale \code{new_data} for LSTM; pass raw unscaled
-    values because \code{correct_predictions} scales them internally using the saved \code{scaler}.
-  \item \strong{Add engineered time features if used during training}:
-    If cyclical time features (\code{Hour_sin}, \code{Hour_cos}, \code{Month_sin}, etc.)
-    were included in your training features, call \code{\link{add_cyclical_time}} on \code{new_data} first.
-  \item \strong{Ensure matching microhabitat levels}:
-    If categorical microhabitat was one-hot encoded, provide \code{microhabitat_levels}
-    to \code{\link{prepare_dataframe}} (or \code{\link{load_prepared_csv_data}}) or retain the raw \code{microhabitat} column.
-    Any one-hot levels present in training but absent in \code{new_data} will be
-    automatically synthesized as 0 with an informative message.
-  \item \strong{Requirements by Model Type}:
-    \itemize{
-      \item \strong{Random Forest (\code{model_type = "rf"})}: Requires \code{model}
-        and \code{feature_cols}. Does not require \code{scaler} or \code{window_size}.
-      \item \strong{LSTM (\code{model_type = "lstm"})}: Requires \code{model},
-        \code{scaler} (the scaler fit on training data from \code{\link{lstm_scaling}} or
-        \code{\link{load_correction_model}}), the same \code{window_size} used during training,
-        and \code{feature_cols}. \code{new_data} must be ordered chronologically so
-        sliding windows can be created.
-    }
+\item \strong{Prepare new data in original units (unscaled)}:
+Ensure \code{new_data} is a \code{data.frame} containing the base model
+predictions (\code{prediction_col}, default \code{"predicted"}), timestamps
+(\code{datetime_col}, default \code{"time"}), and all predictor variables
+(\code{feature_cols}). If loaded from CSV, use \code{\link{load_prepared_csv_data}};
+if already in-memory, use \code{\link{prepare_dataframe}}.
+\emph{Important:} Do NOT pre-scale \code{new_data} for LSTM; pass raw unscaled
+values because \code{correct_predictions} scales them internally using the saved \code{scaler}.
+\item \strong{Add engineered time features if used during training}:
+If cyclical time features (\code{Hour_sin}, \code{Hour_cos}, \code{Month_sin}, etc.)
+were included in your training features, call \code{\link{add_cyclical_time}} on \code{new_data} first.
+\item \strong{Ensure matching microhabitat levels}:
+If categorical microhabitat was one-hot encoded, provide \code{microhabitat_levels}
+to \code{\link{prepare_dataframe}} (or \code{\link{load_prepared_csv_data}}) or retain the raw \code{microhabitat} column.
+Any one-hot levels present in training but absent in \code{new_data} will be
+automatically synthesized as 0 with an informative message.
+\item \strong{Requirements by Model Type}:
+\itemize{
+\item \strong{Random Forest (\code{model_type = "rf"})}: Requires \code{model}
+and \code{feature_cols}. Does not require \code{scaler} or \code{window_size}.
+\item \strong{LSTM (\code{model_type = "lstm"})}: Requires \code{model},
+\code{scaler} (the scaler fit on training data from \code{\link{lstm_scaling}} or
+\code{\link{load_correction_model}}), the same \code{window_size} used during training,
+and \code{feature_cols}. \code{new_data} must be ordered chronologically so
+sliding windows can be created.
+}
 }
 }
 }

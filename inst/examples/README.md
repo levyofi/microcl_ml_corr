@@ -76,7 +76,7 @@ library(microclCorr)
 setup_tensorflow()
 ```
 
-`setup_tensorflow()` detects an existing Python environment with TensorFlow or installs the required packages into a dedicated virtual environment (`microcl_env`).
+`setup_tensorflow()` detects an existing Python environment with TensorFlow or, after asking for confirmation, installs the required packages into a dedicated virtual environment (`microcl_env`).
 
 *(Note: Preprocessing examples and Scenario 8 use Random Forest only and do not require TensorFlow.)*
 

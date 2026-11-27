@@ -823,7 +823,10 @@ lstm_specific_preprocessing <- function(train, val, test, window_size,
 #' @return Filtered test data.frame aligned to LSTM endpoints
 #' @examples
 #' data(microclimate_sample)
-#' splits <- split_train_val_test(microclimate_sample, train_pct = 0.6, val_pct = 0.2, block_days = 2, seed = 42)
+#' splits <- split_train_val_test(
+#'   microclimate_sample,
+#'   train_pct = 0.6, val_pct = 0.2, block_days = 2, seed = 42
+#' )
 #' scaled <- lstm_scaling(splits$train, splits$val, splits$test)
 #' prep <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test,
 #'                                     window_size = 2, ts_names_col = "time_series_doc")

@@ -2,28 +2,34 @@
 % Please edit documentation in R/utils.R
 \name{setup_tensorflow}
 \alias{setup_tensorflow}
-\title{Setup Tensorflow environment}
+\title{Setup TensorFlow environment}
 \usage{
-setup_tensorflow(envname = "microcl_env", install_if_missing = TRUE)
+setup_tensorflow(envname = "microcl_env", install_if_missing = NULL)
 }
 \arguments{
-\item{envname}{Name of the virtual environment to use or create (default: "microcl_env").}
+\item{envname}{Name of the virtual environment to use or create (default: \code{"microcl_env"}).}
 
-\item{install_if_missing}{Logical. If TRUE (default), automatically installs missing
-required R packages and creates/installs the Python virtual environment if needed.}
+\item{install_if_missing}{Controls installation when components are missing:
+\itemize{
+\item \code{NULL} (default): in an interactive session, lists missing components and
+asks for confirmation once via \code{utils::askYesNo()} before installing; in a
+non-interactive session, stops with an error and manual setup instructions.
+\item \code{TRUE}: installs missing R packages and creates/configures the Python
+virtual environment without prompting (suitable for scripts and CI).
+\item \code{FALSE}: verifies the environment only and throws an error if anything is missing.
+}}
 }
 \value{
-Invisible file path to the Python executable, or NULL.
+Invisible file path to the Python executable.
 }
 \description{
-Configures a Python environment with TensorFlow and Keras. Installs any
-missing required R packages (reticulate, tensorflow, keras3) and creates/configures
-a dedicated virtual environment with TensorFlow and Keras if no existing
-environment is found.
+Checks for an existing Python environment with TensorFlow and Keras, and if
+any required R packages (\code{reticulate}, \code{tensorflow}, \code{keras3}) or the Python
+environment are missing, installs and configures them after asking for user
+confirmation in interactive sessions.
 }
 \examples{
 \dontrun{
   setup_tensorflow()
 }
 }
-
