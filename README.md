@@ -86,9 +86,7 @@ The `--no-manual` flag only skips building the PDF reference manual, which requi
 
 ### 1. Download and install locally
 
-#### Option A: Install from the pre-built tarball (`microclCorr_0.1.0.tar.gz`)
-
-Download `microclCorr_0.1.0.tar.gz` from the repository and install it directly:
+Download `microclCorr_0.1.0.tar.gz` from the repository ([https://anonymous.4open.science/r/microcl_ml_corr-3E14/](https://anonymous.4open.science/r/microcl_ml_corr-3E14/)) and install it directly:
 
 ```R
 if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
@@ -102,19 +100,6 @@ Rscript -e 'install.packages("ranger")'
 
 # 2. Install the package tarball
 R CMD INSTALL microclCorr_0.1.0.tar.gz
-```
-
-#### Option B: Download the full repository (to access examples and raw datasets)
-
-The pre-built `.tar.gz` package contains all package functions and compiled vignettes. If you also want to inspect or reproduce the empirical scenario scripts (`inst/examples/`) and accompanying datasets (`inst/extdata/`), download the full repository as a ZIP archive from:
-
-> **[https://anonymous.4open.science/r/microcl_ml_corr-3E14/](https://anonymous.4open.science/r/microcl_ml_corr-3E14/)**
-
-You can install the package directly from the downloaded ZIP file (dependencies such as `ranger` are installed automatically):
-
-```R
-if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-remotes::install_local("microcl_ml_corr-3E14.zip")
 ```
 
 ### 2. Set up TensorFlow (required for LSTM models only)
