@@ -25,3 +25,4 @@
 ^LICENSE\.md$
 ^keras\.json$
 
+^docker$

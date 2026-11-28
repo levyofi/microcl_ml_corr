@@ -113,7 +113,11 @@ src  <- normalizePath(src, winslash = "/");  chk <- normalizePath(chk, winslash 
 # The temporary library comes first, for this process and for child processes.
 .libPaths(c(lib, .libPaths()))
 Sys.setenv(R_LIBS = paste(lib, Sys.getenv("R_LIBS"), sep = .Platform$path.sep))
-options(repos = c(CRAN = "https://cloud.r-project.org"))
+# Keep a CRAN mirror that is already configured (for example the binary
+# repository of a Docker image); otherwise use the main CRAN mirror.
+if (is.na(getOption("repos")["CRAN"]) || getOption("repos")["CRAN"] %in% c("", "@CRAN@")) {
+  options(repos = c(CRAN = "https://cloud.r-project.org"))
+}
 if (.Platform$OS.type == "windows") options(pkgType = "binary")  # no Rtools needed
 
 # ---------------------------------------------------------------------------

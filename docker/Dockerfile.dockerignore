@@ -1,0 +1,14 @@
+# Only what the test container needs is sent to Docker.
+*
+!microclCorr_0.1.0.tar.gz
+!.github/test_microclCorr_fresh_system.R
+!docker/run_tests.sh
+!inst/extdata
+!inst/examples
+
+# Leave out saved results, figures and trained models (about 540 MB).
+inst/examples/**/results
+**/*.png
+**/*.rds
+**/*.keras
+**/.DS_Store
