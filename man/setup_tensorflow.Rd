@@ -26,10 +26,12 @@ Invisible file path to the Python executable.
 Checks for an existing Python environment with TensorFlow and Keras, and if
 any required R packages (\code{reticulate}, \code{tensorflow}, \code{keras3}) or the Python
 environment are missing, installs and configures them after asking for user
-confirmation in interactive sessions.
+confirmation in interactive sessions. An existing Python 3 (>= 3.9)
+installation is required on the system (e.g. from python.org on Windows; on
+Debian or Ubuntu, also \code{python3-venv}) and is not installed by this function.
 }
 \examples{
 \dontrun{
-  setup_tensorflow()
+setup_tensorflow()
 }
 }

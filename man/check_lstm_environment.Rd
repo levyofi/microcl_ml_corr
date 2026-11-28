@@ -17,16 +17,18 @@ Invisible TRUE if the environment is ready; FALSE if not ready and \code{error =
 Checks whether the required R packages (\code{reticulate}, \code{tensorflow},
 and \code{keras3}) and a Python environment with TensorFlow and Keras are
 installed and available. If any component is missing, it either stops execution
-with an informative message (default) or returns \code{FALSE}.
+with an informative message (default) or returns \code{FALSE}. An existing
+Python 3 (>= 3.9) installation is required on the system and is not installed
+by this function.
 }
 \examples{
 \dontrun{
-  # As an assertion (stops if not ready):
-  check_lstm_environment()
+# As an assertion (stops if not ready):
+check_lstm_environment()
 
-  # As a conditional check:
-  if (check_lstm_environment(error = FALSE)) {
-    message("LSTM environment is ready!")
-  }
+# As a conditional check:
+if (check_lstm_environment(error = FALSE)) {
+  message("LSTM environment is ready!")
+}
 }
 }

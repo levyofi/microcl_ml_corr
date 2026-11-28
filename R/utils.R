@@ -31,7 +31,9 @@
 #' Checks whether the required R packages (\code{reticulate}, \code{tensorflow},
 #' and \code{keras3}) and a Python environment with TensorFlow and Keras are
 #' installed and available. If any component is missing, it either stops execution
-#' with an informative message (default) or returns \code{FALSE}.
+#' with an informative message (default) or returns \code{FALSE}. An existing
+#' Python 3 (>= 3.9) installation is required on the system and is not installed
+#' by this function.
 #'
 #' @param error Logical. If \code{TRUE} (default), raises an error explaining how
 #'   to configure the environment. If \code{FALSE}, returns \code{FALSE} silently.
@@ -247,7 +249,9 @@ load_correction_model <- function(path) {
 #' Checks for an existing Python environment with TensorFlow and Keras, and if
 #' any required R packages (`reticulate`, `tensorflow`, `keras3`) or the Python
 #' environment are missing, installs and configures them after asking for user
-#' confirmation in interactive sessions.
+#' confirmation in interactive sessions. An existing Python 3 (>= 3.9)
+#' installation is required on the system (e.g. from python.org on Windows; on
+#' Debian or Ubuntu, also `python3-venv`) and is not installed by this function.
 #'
 #' @param envname Name of the virtual environment to use or create (default: `"microcl_env"`).
 #' @param install_if_missing Controls installation when components are missing:

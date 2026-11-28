@@ -119,6 +119,8 @@ remotes::install_local("microcl_ml_corr-3E14.zip")
 
 ### 2. Set up TensorFlow (required for LSTM models only)
 
+LSTM models require Python 3 (>= 3.9) to be installed on your system (e.g. from [python.org](https://www.python.org/) on Windows; on Debian or Ubuntu, also the `python3-venv` package). `setup_tensorflow()` creates a virtual environment and installs TensorFlow into it, but it does not install Python itself. Random Forest models do not need Python.
+
 If the user wants to train an LSTM model, the model uses Python's TensorFlow library under the hood. To configure your environment for TensorFlow:
 
 ```R

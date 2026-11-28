@@ -26,4 +26,5 @@ Config/testthat/edition: 3
 VignetteBuilder: knitr
 Depends:
     R (>= 4.1.0)
+SystemRequirements: Python (>= 3.9) with TensorFlow and Keras, for LSTM models only
 LazyData: true

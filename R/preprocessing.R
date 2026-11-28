@@ -32,7 +32,6 @@ prepare_dataframe <- function(df,
                               microhabitat_levels = NULL,
                               complete_cases = TRUE,
                               source_label = "data.frame") {
-
   if (!is.data.frame(df)) {
     stop("df must be a data.frame, got: ", class(df)[1], call. = FALSE)
   }
@@ -159,7 +158,6 @@ load_prepared_csv_data <- function(path,
                                    datetime_col = "time",
                                    microhabitat_levels = NULL,
                                    na.strings = c("NA", "N/A", "null", "NULL", "NaN", "")) {
-
   if (includes_index) {
     df <- utils::read.csv(path, row.names = 1, stringsAsFactors = FALSE, na.strings = na.strings)
   } else {
@@ -301,7 +299,6 @@ split_train_val_test <- function(data,
                                  train_blocks = NULL,
                                  val_blocks = NULL,
                                  test_blocks = NULL) {
-
   if (!(datetime_col %in% names(data))) {
     trimmed_cand <- names(data)[trimws(names(data)) == trimws(datetime_col)]
     case_cand <- names(data)[tolower(names(data)) == tolower(datetime_col)]
@@ -322,8 +319,10 @@ split_train_val_test <- function(data,
 
     all_blocks <- unique(block)
     if (length(all_blocks) < 3 && is.null(train_blocks)) {
-      warning(sprintf("Only %d blocks of %d days. Falling back to chronological split.",
-                       length(all_blocks), block_days))
+      warning(sprintf(
+        "Only %d blocks of %d days. Falling back to chronological split.",
+        length(all_blocks), block_days
+      ))
       use_blocks <- FALSE
     }
   }
@@ -331,16 +330,16 @@ split_train_val_test <- function(data,
   if (use_blocks) {
     if (!is.null(train_blocks) && !is.null(val_blocks) && !is.null(test_blocks)) {
       train_df <- df[block %in% train_blocks, , drop = FALSE]
-      val_df   <- df[block %in% val_blocks, , drop = FALSE]
-      test_df  <- df[block %in% test_blocks, , drop = FALSE]
+      val_df <- df[block %in% val_blocks, , drop = FALSE]
+      test_df <- df[block %in% test_blocks, , drop = FALSE]
     } else {
       set.seed(seed)
       all_blocks <- unique(block)
       blocks_shuffled <- sample(all_blocks)
 
       n_blocks <- length(blocks_shuffled)
-      n_val_blocks   <- max(1L, floor(n_blocks * val_pct))
-      n_test_blocks  <- max(1L, floor(n_blocks * (1.0 - train_pct - val_pct)))
+      n_val_blocks <- max(1L, floor(n_blocks * val_pct))
+      n_test_blocks <- max(1L, floor(n_blocks * (1.0 - train_pct - val_pct)))
       n_train_blocks <- n_blocks - n_val_blocks - n_test_blocks
       if (n_train_blocks <= 0) {
         n_train_blocks <- 1L
@@ -349,31 +348,30 @@ split_train_val_test <- function(data,
       }
 
       train_blocks <- blocks_shuffled[seq_len(n_train_blocks)]
-      val_blocks   <- blocks_shuffled[(n_train_blocks + 1):(n_train_blocks + n_val_blocks)]
-      test_blocks  <- blocks_shuffled[(n_train_blocks + n_val_blocks + 1):n_blocks]
+      val_blocks <- blocks_shuffled[(n_train_blocks + 1):(n_train_blocks + n_val_blocks)]
+      test_blocks <- blocks_shuffled[(n_train_blocks + n_val_blocks + 1):n_blocks]
 
       train_df <- df[block %in% train_blocks, , drop = FALSE]
-      val_df   <- df[block %in% val_blocks, , drop = FALSE]
-      test_df  <- df[block %in% test_blocks, , drop = FALSE]
+      val_df <- df[block %in% val_blocks, , drop = FALSE]
+      test_df <- df[block %in% test_blocks, , drop = FALSE]
     }
 
     # Re-sort within each split
     train_df <- train_df[order(train_df[[datetime_col]]), , drop = FALSE]
-    val_df   <- val_df[order(val_df[[datetime_col]]), , drop = FALSE]
-    test_df  <- test_df[order(test_df[[datetime_col]]), , drop = FALSE]
-
+    val_df <- val_df[order(val_df[[datetime_col]]), , drop = FALSE]
+    test_df <- test_df[order(test_df[[datetime_col]]), , drop = FALSE]
   } else {
     n <- nrow(df)
     end_train <- min(n, max(0L, floor(n * train_pct)))
-    end_val   <- min(n, max(end_train, floor(n * (val_pct + train_pct))))
+    end_val <- min(n, max(end_train, floor(n * (val_pct + train_pct))))
 
     idx_train <- if (end_train >= 1L) seq_len(end_train) else integer(0)
-    idx_val   <- if (end_val > end_train) seq.int(end_train + 1L, end_val) else integer(0)
-    idx_test  <- if (n > end_val) seq.int(end_val + 1L, n) else integer(0)
+    idx_val <- if (end_val > end_train) seq.int(end_train + 1L, end_val) else integer(0)
+    idx_test <- if (n > end_val) seq.int(end_val + 1L, n) else integer(0)
 
     train_df <- df[idx_train, , drop = FALSE]
-    val_df   <- df[idx_val, , drop = FALSE]
-    test_df  <- df[idx_test, , drop = FALSE]
+    val_df <- df[idx_val, , drop = FALSE]
+    test_df <- df[idx_test, , drop = FALSE]
   }
 
   list(train = train_df, val = val_df, test = test_df)
@@ -414,7 +412,6 @@ stratified_split_train_val_test <- function(data,
                                             block_days = 7,
                                             datetime_col = "time",
                                             seed = 123) {
-
   if (!(datetime_col %in% names(data))) {
     trimmed_cand <- names(data)[trimws(names(data)) == trimws(datetime_col)]
     case_cand <- names(data)[tolower(names(data)) == tolower(datetime_col)]
@@ -440,21 +437,21 @@ stratified_split_train_val_test <- function(data,
 
   set.seed(seed)
   train_rows <- integer(0)
-  val_rows   <- integer(0)
-  test_rows  <- integer(0)
+  val_rows <- integer(0)
+  test_rows <- integer(0)
 
   for (strat_val in unique(df[[stratify_col]])) {
     # Work with row indices into df so sites never contaminate each other
     group_idx <- which(df[[stratify_col]] == strat_val)
-    group_df  <- df[group_idx, , drop = FALSE]
+    group_df <- df[group_idx, , drop = FALSE]
 
     # Blocks relative to this site's own date range
-    dates     <- as.Date(group_df[[datetime_col]], tz = "UTC")
+    dates <- as.Date(group_df[[datetime_col]], tz = "UTC")
     day_index <- as.integer(dates - min(dates)) + 1L
-    block     <- (day_index - 1L) %/% block_days
+    block <- (day_index - 1L) %/% block_days
 
     blocks_shuffled <- sample(unique(block))
-    n_b     <- length(blocks_shuffled)
+    n_b <- length(blocks_shuffled)
     if (n_b < 3) {
       warning(sprintf(
         "Stratification group '%s' has only %d block(s) of %d days. Groups with fewer than 3 blocks cannot be partitioned across train/val/test; %s rows are assigned to test.",
@@ -463,25 +460,25 @@ stratified_split_train_val_test <- function(data,
       ), call. = FALSE)
     }
     n_train <- floor(n_b * train_pct)
-    n_val   <- floor(n_b * val_pct)
-    n_test  <- n_b - n_train - n_val
+    n_val <- floor(n_b * val_pct)
+    n_test <- n_b - n_train - n_val
 
-    tb   <- blocks_shuffled[seq_len(n_train)]
-    vb   <- if (n_val  > 0) blocks_shuffled[seq(n_train + 1,         n_train + n_val)] else integer(0)
-    tesb <- if (n_test > 0) blocks_shuffled[seq(n_train + n_val + 1, n_b            )] else integer(0)
+    tb <- blocks_shuffled[seq_len(n_train)]
+    vb <- if (n_val > 0) blocks_shuffled[seq(n_train + 1, n_train + n_val)] else integer(0)
+    tesb <- if (n_test > 0) blocks_shuffled[seq(n_train + n_val + 1, n_b)] else integer(0)
 
     train_rows <- c(train_rows, group_idx[block %in% tb])
-    val_rows   <- c(val_rows,   group_idx[block %in% vb])
-    test_rows  <- c(test_rows,  group_idx[block %in% tesb])
+    val_rows <- c(val_rows, group_idx[block %in% vb])
+    test_rows <- c(test_rows, group_idx[block %in% tesb])
   }
 
   train_df <- df[train_rows, , drop = FALSE]
-  val_df   <- df[val_rows,   , drop = FALSE]
-  test_df  <- df[test_rows,  , drop = FALSE]
+  val_df <- df[val_rows, , drop = FALSE]
+  test_df <- df[test_rows, , drop = FALSE]
 
   train_df <- train_df[order(train_df[[datetime_col]]), , drop = FALSE]
-  val_df   <- val_df[order(val_df[[datetime_col]]),     , drop = FALSE]
-  test_df  <- test_df[order(test_df[[datetime_col]]),   , drop = FALSE]
+  val_df <- val_df[order(val_df[[datetime_col]]), , drop = FALSE]
+  test_df <- test_df[order(test_df[[datetime_col]]), , drop = FALSE]
 
   list(train = train_df, val = val_df, test = test_df)
 }
@@ -510,21 +507,22 @@ lstm_scaling <- function(train, val, test,
                          target_col = .default_cols$target,
                          microhabitat_col = .default_cols$microhabitat,
                          prediction_col = .default_cols$prediction) {
-
   train <- as.data.frame(train)
-  val   <- as.data.frame(val)
-  test  <- as.data.frame(test)
+  val <- as.data.frame(val)
+  test <- as.data.frame(test)
 
-  cols_to_scale <- get_feature_columns(train, avoid_cols = avoid_cols,
-                                       target_col = target_col,
-                                       microhabitat_col = microhabitat_col,
-                                       prediction_col = prediction_col)
+  cols_to_scale <- get_feature_columns(train,
+    avoid_cols = avoid_cols,
+    target_col = target_col,
+    microhabitat_col = microhabitat_col,
+    prediction_col = prediction_col
+  )
 
   # Fit scaler on training data
   mins <- sapply(train[cols_to_scale], min, na.rm = TRUE)
   maxs <- sapply(train[cols_to_scale], max, na.rm = TRUE)
   ranges <- maxs - mins
-  ranges[ranges == 0] <- 1  # avoid division by zero
+  ranges[ranges == 0] <- 1 # avoid division by zero
 
   scaler <- list(min = mins, range = ranges, cols = cols_to_scale)
 
@@ -546,8 +544,10 @@ lstm_scaling <- function(train, val, test,
       }
       missing_remaining <- setdiff(cols_to_scale, names(d))
       if (length(missing_remaining) > 0) {
-        stop(sprintf("Feature column(s) '%s' present in training data were not found in %s dataset.",
-                     paste(missing_remaining, collapse = ", "), nm), call. = FALSE)
+        stop(sprintf(
+          "Feature column(s) '%s' present in training data were not found in %s dataset.",
+          paste(missing_remaining, collapse = ", "), nm
+        ), call. = FALSE)
       }
       assign(nm, d)
     }
@@ -556,8 +556,8 @@ lstm_scaling <- function(train, val, test,
   # Scale all three datasets
   for (col in cols_to_scale) {
     train[[col]] <- (train[[col]] - scaler$min[col]) / scaler$range[col]
-    val[[col]]   <- (val[[col]]   - scaler$min[col]) / scaler$range[col]
-    test[[col]]  <- (test[[col]]  - scaler$min[col]) / scaler$range[col]
+    val[[col]] <- (val[[col]] - scaler$min[col]) / scaler$range[col]
+    test[[col]] <- (test[[col]] - scaler$min[col]) / scaler$range[col]
   }
 
   list(train = train, val = val, test = test, scaler = scaler)
@@ -591,7 +591,6 @@ lstm_scaling <- function(train, val, test,
 #' @export
 make_windows <- function(X_mat, y_vec, base_pred_vec, datetime_vec,
                          window_size, max_gap_hours = 1) {
-
   if (!is.numeric(window_size) || length(window_size) != 1L || is.na(window_size) || window_size <= 0) {
     stop("window_size must be a positive integer, got: ", window_size, call. = FALSE)
   }
@@ -619,7 +618,7 @@ make_windows <- function(X_mat, y_vec, base_pred_vec, datetime_vec,
 
     # Check for time gaps
     if (!is.null(max_gap_hours)) {
-      time_diffs <- diff(datetime_num[idx]) / 3600  # seconds to hours
+      time_diffs <- diff(datetime_num[idx]) / 3600 # seconds to hours
       if (any(time_diffs > max_gap_hours)) next
     }
 
@@ -678,7 +677,6 @@ one_dataset_lstm_preprocessing <- function(data_set, window_size, unique_ts_site
                                            microhabitat_col = .default_cols$microhabitat,
                                            prediction_col = .default_cols$prediction,
                                            datetime_col = .default_cols$datetime) {
-
   X_list <- list()
   y_list <- list()
   bp_list <- list()
@@ -687,10 +685,12 @@ one_dataset_lstm_preprocessing <- function(data_set, window_size, unique_ts_site
   for (s in unique_ts_sites) idx_per_ts[[s]] <- integer(0)
   pos <- 0L
 
-  feature_cols <- get_feature_columns(data_set, avoid_cols = avoid_cols,
-                                      target_col = target_col,
-                                      microhabitat_col = microhabitat_col,
-                                      prediction_col = prediction_col)
+  feature_cols <- get_feature_columns(data_set,
+    avoid_cols = avoid_cols,
+    target_col = target_col,
+    microhabitat_col = microhabitat_col,
+    prediction_col = prediction_col
+  )
 
   for (ts_site in unique_ts_sites) {
     ts_df <- data_set[data_set[[ts_names_col]] == ts_site, , drop = FALSE]
@@ -771,29 +771,30 @@ one_dataset_lstm_preprocessing <- function(data_set, window_size, unique_ts_site
 #' scaled <- lstm_scaling(splits$train, splits$val, splits$test)
 #' lstm_data <- lstm_specific_preprocessing(
 #'   scaled$train, scaled$val, scaled$test,
-#'   window_size  = 4,
+#'   window_size = 4,
 #'   ts_names_col = "time_series_doc"
 #' )
 #' dim(lstm_data$train_dict$X)
 #' @export
 lstm_specific_preprocessing <- function(train, val, test, window_size,
                                         ts_names_col = "time_series_doc") {
-
   for (nm in c("train", "val", "test")) {
     d <- get(nm)
     if (!(ts_names_col %in% names(d))) {
       trimmed_cand <- names(d)[trimws(names(d)) == trimws(ts_names_col)]
       hint <- if (length(trimmed_cand) > 0) sprintf(" Did you mean '%s'?", trimmed_cand[1]) else ""
-      stop(sprintf("ts_names_col '%s' not found in %s dataset.%s Available columns: %s",
-                   ts_names_col, nm, hint, paste(names(d), collapse = ", ")), call. = FALSE)
+      stop(sprintf(
+        "ts_names_col '%s' not found in %s dataset.%s Available columns: %s",
+        ts_names_col, nm, hint, paste(names(d), collapse = ", ")
+      ), call. = FALSE)
     }
   }
 
   unique_sites <- unique(c(train[[ts_names_col]], val[[ts_names_col]], test[[ts_names_col]]))
 
   train_res <- one_dataset_lstm_preprocessing(train, window_size, unique_sites, ts_names_col)
-  val_res   <- one_dataset_lstm_preprocessing(val, window_size, unique_sites, ts_names_col)
-  test_res  <- one_dataset_lstm_preprocessing(test, window_size, unique_sites, ts_names_col)
+  val_res <- one_dataset_lstm_preprocessing(val, window_size, unique_sites, ts_names_col)
+  test_res <- one_dataset_lstm_preprocessing(test, window_size, unique_sites, ts_names_col)
 
   index_info <- list(
     datasets      = unique_sites,
@@ -829,24 +830,28 @@ lstm_specific_preprocessing <- function(train, val, test, window_size,
 #' )
 #' scaled <- lstm_scaling(splits$train, splits$val, splits$test)
 #' prep <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test,
-#'                                     window_size = 2, ts_names_col = "time_series_doc")
+#'   window_size = 2, ts_names_col = "time_series_doc"
+#' )
 #' aligned <- align_test_sets(splits$test, prep$test_dict, prep$index_info, "time_series_doc")
 #' nrow(aligned)
 #' @export
 align_test_sets <- function(test_dataset, lstm_test_dict, ts_index_info,
                             site_name_col, datetime_col = "time") {
-
   if (!(site_name_col %in% names(test_dataset))) {
     trimmed_cand <- names(test_dataset)[trimws(names(test_dataset)) == trimws(site_name_col)]
     hint <- if (length(trimmed_cand) > 0) sprintf(" Did you mean '%s'?", trimmed_cand[1]) else ""
-    stop(sprintf("site_name_col '%s' not found in test_dataset.%s Available columns: %s",
-                 site_name_col, hint, paste(names(test_dataset), collapse = ", ") ), call. = FALSE)
+    stop(sprintf(
+      "site_name_col '%s' not found in test_dataset.%s Available columns: %s",
+      site_name_col, hint, paste(names(test_dataset), collapse = ", ")
+    ), call. = FALSE)
   }
   if (!(datetime_col %in% names(test_dataset))) {
     trimmed_cand <- names(test_dataset)[trimws(names(test_dataset)) == trimws(datetime_col)]
     hint <- if (length(trimmed_cand) > 0) sprintf(" Did you mean '%s'?", trimmed_cand[1]) else ""
-    stop(sprintf("datetime_col '%s' not found in test_dataset.%s Available columns: %s",
-                 datetime_col, hint, paste(names(test_dataset), collapse = ", ")), call. = FALSE)
+    stop(sprintf(
+      "datetime_col '%s' not found in test_dataset.%s Available columns: %s",
+      datetime_col, hint, paste(names(test_dataset), collapse = ", ")
+    ), call. = FALSE)
   }
 
   # Reconstruct site names for each LSTM window
@@ -861,13 +866,13 @@ align_test_sets <- function(test_dataset, lstm_test_dict, ts_index_info,
       integer(0)
     }
     if (length(test_idx) > 0) {
-      test_sites[test_idx + 1L] <- site_name  # +1 for R 1-indexing
+      test_sites[test_idx + 1L] <- site_name # +1 for R 1-indexing
     }
   }
 
   # Create whitelist
   lstm_keys <- data.frame(
-    dt   = lstm_test_dict$datetime,
+    dt = lstm_test_dict$datetime,
     site = test_sites,
     .order = seq_along(lstm_test_dict$datetime),
     stringsAsFactors = FALSE

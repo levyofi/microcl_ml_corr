@@ -141,7 +141,7 @@ rf_model <- train_rf(
 
 #### LSTM Neural Network
 
-LSTM models capture temporal memory and thermal inertia. Because LSTM models rely on TensorFlow and Keras via `reticulate`, verify or configure the environment at the start of your session:
+LSTM models capture temporal memory and thermal inertia. An existing Python 3 (>= 3.9) installation is required on your system (e.g. from python.org on Windows; on Debian or Ubuntu, also `python3-venv`) and is not installed by `setup_tensorflow()`. Because LSTM models rely on TensorFlow and Keras via `reticulate`, verify or configure the environment at the start of your session:
 
 ```r
 # Check or configure Python/TensorFlow environment (asks before installing if missing)
