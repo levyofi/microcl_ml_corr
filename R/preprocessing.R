@@ -1,41 +1,79 @@
 # ---- microclCorr: Preprocessing ----
 # Port of preprocessing.py from the Python pipeline
 
-#' Prepare an in-memory dataset for ML training
+#' Load a prepared dataset from a data.frame or CSV file
 #'
-#' Takes an in-memory data.frame produced by data alignment and prepares it
-#' for ML training: parses/validates datetime, one-hot encodes categorical microhabitat,
-#' and optionally filters complete cases.
+#' Takes an aligned dataset (either an in-memory \code{data.frame} or a path to
+#' a CSV file) in which logger measurements and physical model predictions have
+#' already been matched by timestamp, and prepares it for ML training: validates
+#' and parses the datetime column, one-hot encodes categorical microhabitat, and
+#' optionally filters complete cases.
 #'
-#' @param df A data.frame.
+#' @param data Either an in-memory \code{data.frame} or a character scalar
+#'   giving the path to a prepared CSV file.
 #' @param is_continuous_microhabitat Logical. TRUE if microhabitat is a continuous variable.
 #' @param datetime_format strptime format string for parsing the datetime column (used if datetime column is character or factor).
+#' @param includes_index Logical. TRUE if a CSV input has a row-index column
+#'   (used only when \code{data} is a file path; ignored for \code{data.frame} inputs).
 #' @param microhabitat_col Name of the microhabitat column.
 #' @param datetime_col Name of the datetime column.
 #' @param microhabitat_levels Optional character vector specifying all expected microhabitat
 #'   levels. Useful when preparing train and test sets separately so that one-hot encoded
 #'   columns match even if some levels are absent from a split.
 #' @param complete_cases Logical. Whether to drop incomplete rows with a warning (default `TRUE`).
-#' @param source_label Character string describing the source data in error messages (default `"data.frame"`).
+#' @param na.strings Character vector of strings to interpret as NA when reading a CSV
+#'   (used only when \code{data} is a file path; default includes "NA", "N/A", "null", "NULL", "NaN", "").
+#' @param source_label Optional character string describing the source data in error messages.
+#'   Defaults to \code{"CSV '<path>'"} for file paths and \code{"data.frame"} for in-memory data frames.
 #' @return A data.frame with parsed datetime and (optionally) one-hot encoded microhabitat.
-#' @seealso \code{\link{load_prepared_csv_data}} for loading and preparing directly from a CSV file.
+#' @seealso \code{\link{load_prepared_csv_data}} for the CSV-specific wrapper.
 #' @examples
+#' # From an in-memory data.frame:
 #' data(microclimate_sample)
-#' prepared <- prepare_dataframe(microclimate_sample)
-#' head(prepared[, c("time", "microhabitat", "predicted", "residual")])
+#' loaded_df <- load_prepared_data(microclimate_sample)
+#' head(loaded_df[, c("time", "microhabitat", "predicted", "residual")])
+#'
+#' # From a CSV file path:
+#' tmp_csv <- tempfile(fileext = ".csv")
+#' write.csv(microclimate_sample[1:24, ], tmp_csv, row.names = TRUE)
+#' loaded_csv <- load_prepared_data(tmp_csv)
+#' head(loaded_csv[, c("time", "microhabitat", "predicted", "residual")])
+#' unlink(tmp_csv)
 #' @export
-prepare_dataframe <- function(df,
-                              is_continuous_microhabitat = FALSE,
-                              datetime_format = "%Y-%m-%d %H:%M:%S",
-                              microhabitat_col = "microhabitat",
-                              datetime_col = "time",
-                              microhabitat_levels = NULL,
-                              complete_cases = TRUE,
-                              source_label = "data.frame") {
-  if (!is.data.frame(df)) {
-    stop("df must be a data.frame, got: ", class(df)[1], call. = FALSE)
+load_prepared_data <- function(data,
+                               is_continuous_microhabitat = FALSE,
+                               datetime_format = "%Y-%m-%d %H:%M:%S",
+                               includes_index = TRUE,
+                               microhabitat_col = "microhabitat",
+                               datetime_col = "time",
+                               microhabitat_levels = NULL,
+                               complete_cases = TRUE,
+                               na.strings = c("NA", "N/A", "null", "NULL", "NaN", ""),
+                               source_label = NULL) {
+  if (is.character(data) && length(data) == 1L && !is.na(data)) {
+    if (!file.exists(data)) {
+      stop(sprintf("CSV file not found: '%s'", data), call. = FALSE)
+    }
+    if (includes_index) {
+      df <- utils::read.csv(data, row.names = 1, stringsAsFactors = FALSE, na.strings = na.strings)
+    } else {
+      df <- utils::read.csv(data, stringsAsFactors = FALSE, na.strings = na.strings)
+    }
+    if (is.null(source_label)) {
+      source_label <- sprintf("CSV '%s'", data)
+    }
+  } else if (is.data.frame(data)) {
+    df <- as.data.frame(data)
+    if (is.null(source_label)) {
+      source_label <- "data.frame"
+    }
+  } else {
+    stop(
+      "data must be a data.frame or a single CSV file path, got: ",
+      class(data)[1],
+      call. = FALSE
+    )
   }
-  df <- as.data.frame(df)
 
   # Validate datetime_col existence (Issue 12)
   if (!(datetime_col %in% names(df))) {
@@ -131,6 +169,7 @@ prepare_dataframe <- function(df,
 #'
 #' Loads a CSV produced by the data alignment pipeline and prepares it
 #' for ML training: parses datetime, one-hot encodes categorical microhabitat.
+#' Thin CSV-specific wrapper around \code{\link{load_prepared_data}}.
 #'
 #' @param path Path to CSV file
 #' @param is_continuous_microhabitat Logical. TRUE if microhabitat is a continuous variable.
@@ -144,7 +183,7 @@ prepare_dataframe <- function(df,
 #' @param na.strings Character vector of strings to interpret as NA when reading the CSV
 #'   (default includes "NA", "N/A", "null", "NULL", "NaN", "").
 #' @return A data.frame with parsed datetime and (optionally) one-hot encoded microhabitat.
-#' @seealso \code{\link{prepare_dataframe}} for preparing an in-memory data.frame.
+#' @seealso \code{\link{load_prepared_data}} for loading either an in-memory \code{data.frame} or a CSV file.
 #' @examples
 #' csv_path <- get_example_data("desert_data_preprocessed.csv")
 #' loaded <- load_prepared_csv_data(csv_path)
@@ -158,20 +197,20 @@ load_prepared_csv_data <- function(path,
                                    datetime_col = "time",
                                    microhabitat_levels = NULL,
                                    na.strings = c("NA", "N/A", "null", "NULL", "NaN", "")) {
-  if (includes_index) {
-    df <- utils::read.csv(path, row.names = 1, stringsAsFactors = FALSE, na.strings = na.strings)
-  } else {
-    df <- utils::read.csv(path, stringsAsFactors = FALSE, na.strings = na.strings)
+  if (!is.character(path) || length(path) != 1L || is.na(path)) {
+    stop("path must be a single CSV file path, got: ", class(path)[1], call. = FALSE)
   }
 
-  prepare_dataframe(
-    df = df,
+  load_prepared_data(
+    data = path,
     is_continuous_microhabitat = is_continuous_microhabitat,
     datetime_format = datetime_format,
+    includes_index = includes_index,
     microhabitat_col = microhabitat_col,
     datetime_col = datetime_col,
     microhabitat_levels = microhabitat_levels,
     complete_cases = TRUE,
+    na.strings = na.strings,
     source_label = sprintf("CSV '%s'", path)
   )
 }

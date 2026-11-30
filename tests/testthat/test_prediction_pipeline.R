@@ -298,14 +298,15 @@ test_that("setup_tensorflow non-interactive default and FALSE refuse unattended 
   )
 })
 
-test_that("prepare_dataframe handles in-memory data frames with character and POSIXct datetimes", {
-  # 1. Non-data.frame error
-  expect_error(prepare_dataframe("not_a_df"), "df must be a data.frame")
+test_that("load_prepared_data handles in-memory data frames and CSV paths consistently", {
+  # 1. Invalid input type and missing file path errors
+  expect_error(load_prepared_data(123), "data must be a data.frame or a single CSV file path")
+  expect_error(load_prepared_data("nonexistent_file.csv"), "CSV file not found")
 
   # 2. Missing datetime column with typo hint
   bad_col_df <- data.frame(time_col = "2024-01-01 00:00:00", val = 1)
   expect_error(
-    prepare_dataframe(bad_col_df, datetime_col = "time_col "),
+    load_prepared_data(bad_col_df, datetime_col = "time_col "),
     "datetime_col 'time_col ' not found in data.frame.*Did you mean 'time_col'?"
   )
 
@@ -319,7 +320,7 @@ test_that("prepare_dataframe handles in-memory data frames with character and PO
     stringsAsFactors = FALSE
   )
 
-  prep_char <- prepare_dataframe(df_char, microhabitat_levels = c("open", "shade", "burrow"))
+  prep_char <- load_prepared_data(df_char, microhabitat_levels = c("open", "shade", "burrow"))
   expect_true(inherits(prep_char$time, "POSIXct"))
   expect_equal(prep_char$microhabitat_open, c(1, 0, 1))
   expect_equal(prep_char$microhabitat_shade, c(0, 1, 0))
@@ -329,7 +330,7 @@ test_that("prepare_dataframe handles in-memory data frames with character and PO
   # 4. In-memory data frame with pre-parsed POSIXct
   df_posix <- df_char
   df_posix$time <- as.POSIXct(c("2024-01-01 00:00:00", "2024-01-01 01:00:00", "2024-01-01 02:00:00"), tz = "UTC")
-  prep_posix <- prepare_dataframe(df_posix)
+  prep_posix <- load_prepared_data(df_posix)
   expect_equal(prep_posix$time, df_posix$time)
   expect_equal(prep_posix$microhabitat_open, c(1, 0, 1))
 
@@ -341,13 +342,13 @@ test_that("prepare_dataframe handles in-memory data frames with character and PO
     stringsAsFactors = FALSE
   )
   expect_warning(
-    prep_na <- prepare_dataframe(df_na, complete_cases = TRUE),
+    prep_na <- load_prepared_data(df_na, complete_cases = TRUE),
     "1 of 3 rows \\(33\\.3%\\) dropped due to missing values .* across columns: TAREF \\(1 NAs\\)"
   )
   expect_equal(nrow(prep_na), 2)
 
   # With complete_cases = FALSE, rows with NAs are preserved
-  prep_keep_na <- prepare_dataframe(df_na, complete_cases = FALSE)
+  prep_keep_na <- load_prepared_data(df_na, complete_cases = FALSE)
   expect_equal(nrow(prep_keep_na), 3)
 
   # When all rows are dropped, error is thrown
@@ -357,18 +358,20 @@ test_that("prepare_dataframe handles in-memory data frames with character and PO
     stringsAsFactors = FALSE
   )
   expect_error(
-    prepare_dataframe(df_all_na, complete_cases = TRUE),
+    load_prepared_data(df_all_na, complete_cases = TRUE),
     "All rows were dropped after parsing due to missing values"
   )
 
-  # 6. load_prepared_csv_data gives identical results to prepare_dataframe on CSV read
+  # 6. CSV path via load_prepared_data(), load_prepared_csv_data(), and in-memory data.frame match identically
   tmp_csv <- tempfile(fileext = ".csv")
   on.exit(unlink(tmp_csv), add = TRUE)
   write.csv(df_char, tmp_csv, row.names = FALSE)
 
-  loaded_csv <- load_prepared_csv_data(tmp_csv, includes_index = FALSE)
-  direct_prep <- prepare_dataframe(df_char)
-  expect_equal(loaded_csv, direct_prep)
+  loaded_csv_wrapper <- load_prepared_csv_data(tmp_csv, includes_index = FALSE)
+  loaded_csv_unified <- load_prepared_data(tmp_csv, includes_index = FALSE)
+  direct_prep <- load_prepared_data(df_char)
+  expect_equal(loaded_csv_wrapper, direct_prep)
+  expect_equal(loaded_csv_unified, direct_prep)
 })
 
 

@@ -55,7 +55,7 @@ Ready-to-run helper scripts for this step are provided in the [preprocessing exa
 
 Once the aligned CSV is prepared, you can use `microclCorr` functions to run the correction pipeline through four main stages (see the [workflow figure](vignettes/workflow_combined.png)):
 
-1. **Data preparation**: Ingest the aligned CSV (`load_prepared_csv_data`), generate cyclical diurnal time features (`add_cyclical_time`), identify predictor columns (`get_feature_columns`), and partition data into training, validation, and test subsets using block-temporal splitting (`split_train_val_test`).
+1. **Data preparation**: Ingest the aligned dataset (`load_prepared_data` for either an in-memory `data.frame` or a CSV file path, or `load_prepared_csv_data` for CSV files), generate cyclical diurnal time features (`add_cyclical_time`), identify predictor columns (`get_feature_columns`), and partition data into training, validation, and test subsets using block-temporal splitting (`split_train_val_test`).
 2. **Model training**: Train either model or both to predict the residual:
    - **Random Forest**: Fits decision tree ensembles (`train_rf`). Fast, robust, and effective across sample sizes without requiring deep learning dependencies.
    - **LSTM**: Scales inputs, constructs sliding time windows, and trains a recurrent neural network (`train_lstm`) to capture temporal inertia.

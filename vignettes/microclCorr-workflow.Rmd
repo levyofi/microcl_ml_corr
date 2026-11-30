@@ -58,32 +58,34 @@ The training pipeline begins with time-aligned observations where physical model
 - Environmental predictors (e.g. ambient air temperature `TAREF`, solar radiation `SOLR`, wind speed `VREF`, relative humidity `RH`)
 - Optional grouping columns (e.g. categorical `microhabitat` or time series identifier `time_series_doc`)
 
-`microclCorr` offers two ways to ingest and prepare datasets:
+`microclCorr` provides `load_prepared_data()`, which accepts **either** an aligned CSV file path or an in-memory `data.frame` (with `load_prepared_csv_data()` retained as a CSV-specific wrapper):
 
-#### Option A: Ingest from an aligned CSV file (`load_prepared_csv_data`)
+#### Option A: Ingest from an aligned CSV file (`load_prepared_data` or `load_prepared_csv_data`)
 ```r
 library(microclCorr)
 
 # Ingest prepared CSV from disk or package example data
 csv_path <- get_example_data("Harod_dataset.csv")
-data <- load_prepared_csv_data(
-  path                       = csv_path,
+data <- load_prepared_data(
+  data                       = csv_path,
   is_continuous_microhabitat = FALSE,
   datetime_format            = "%d/%m/%Y %H:%M",
   includes_index             = TRUE
 )
+# Equivalent CSV-specific wrapper:
+# data <- load_prepared_csv_data(csv_path, datetime_format = "%d/%m/%Y %H:%M")
 ```
 
-#### Option B: Prepare an in-memory data.frame (`prepare_dataframe`)
-If your dataset is already loaded into your R session (for instance, the bundled `microclimate_sample` dataset or a data frame constructed programmatically), use `prepare_dataframe()`:
+#### Option B: Load an in-memory data.frame (`load_prepared_data`)
+If your dataset is already loaded into your R session (for instance, the bundled `microclimate_sample` dataset, physical model outputs from `NicheMapR`, or data read from Parquet/`.rds`), pass the `data.frame` directly to `load_prepared_data()`:
 
 ```r
 # Load bundled sample dataset
 data(microclimate_sample)
 
 # Parse datetime, encode microhabitat, and validate structure
-data <- prepare_dataframe(
-  df                         = microclimate_sample,
+data <- load_prepared_data(
+  data                       = microclimate_sample,
   is_continuous_microhabitat = FALSE,
   datetime_col               = "time",
   microhabitat_col           = "microhabitat"
@@ -301,8 +303,8 @@ library(microclCorr)
 # ── 1. Load Bundled Empirical Data ───────────────────────────────────────────
 data(microclimate_sample)
 
-# Prepare dataset (parses datetime, validates columns, one-hot encodes microhabitat)
-prepared <- prepare_dataframe(microclimate_sample)
+# Load dataset into the pipeline (parses datetime, validates columns, one-hot encodes microhabitat)
+prepared <- load_prepared_data(microclimate_sample)
 
 # Define predictor feature columns
 features <- c("TAREF", "RH", "VREF", "SOLR", "TSKYC", "DEW",

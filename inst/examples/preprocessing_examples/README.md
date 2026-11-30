@@ -55,4 +55,4 @@ Both scripts follow the same steps:
 4. **Add site ID column** to identify each logger (multiple-logger script only)
 5. **Stack** all loggers into one file (multiple-logger script only)
 
-The output file (`data/aligned_single.csv` or `data/aligned_pooled.csv`) is ready to be passed to `load_prepared_csv_data()`.
+The aligned output (either the in-memory `data.frame` or `data/aligned_single.csv` / `data/aligned_pooled.csv`) is ready to be passed to `load_prepared_data()` (or `load_prepared_csv_data()` for CSV files).

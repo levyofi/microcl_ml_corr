@@ -13,8 +13,8 @@
 #'     Ensure \code{new_data} is a \code{data.frame} containing the base model
 #'     predictions (\code{prediction_col}, default \code{"predicted"}), timestamps
 #'     (\code{datetime_col}, default \code{"time"}), and all predictor variables
-#'     (\code{feature_cols}). If loaded from CSV, use \code{\link{load_prepared_csv_data}};
-#'     if already in-memory, use \code{\link{prepare_dataframe}}.
+#'     (\code{feature_cols}). Use \code{\link{load_prepared_data}} (for either an
+#'     in-memory \code{data.frame} or a CSV path) or \code{\link{load_prepared_csv_data}}.
 #'     \emph{Important:} Do NOT pre-scale \code{new_data} for LSTM; pass raw unscaled
 #'     values because \code{correct_predictions} scales them internally using the saved \code{scaler}.
 #'   \item \strong{Add engineered time features if used during training}:
@@ -22,7 +22,7 @@
 #'     were included in your training features, call \code{\link{add_cyclical_time}} on \code{new_data} first.
 #'   \item \strong{Ensure matching microhabitat levels}:
 #'     If categorical microhabitat was one-hot encoded, provide \code{microhabitat_levels}
-#'     to \code{\link{prepare_dataframe}} (or \code{\link{load_prepared_csv_data}}) or retain the raw \code{microhabitat} column.
+#'     to \code{\link{load_prepared_data}} (or \code{\link{load_prepared_csv_data}}) or retain the raw \code{microhabitat} column.
 #'     Any one-hot levels present in training but absent in \code{new_data} will be
 #'     automatically synthesized as 0 with an informative message.
 #'   \item \strong{Requirements by Model Type}:

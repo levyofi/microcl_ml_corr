@@ -37,7 +37,7 @@
 EXPECTED_EXPORTS      <- 21L
 EXPECTED_SAMPLE_ROWS  <- 504L
 EXPECTED_TEST_BLOCKS  <- 16L
-EXPECTED_EXPECTATIONS <- 73L
+EXPECTED_EXPECTATIONS <- 75L
 MAX_INSTALLED_MB      <- 5
 
 args      <- commandArgs(trailingOnly = TRUE)
@@ -216,11 +216,17 @@ data(microclimate_sample, package = "microclCorr")
 ok(sprintf("microclimate_sample has %d rows", EXPECTED_SAMPLE_ROWS),
    nrow(microclimate_sample) == EXPECTED_SAMPLE_ROWS)
 
-# In-memory data.frame input (AE comment on L110)
-ok("prepare_dataframe() accepts an in-memory data.frame", {
-  prepared <- prepare_dataframe(microclimate_sample, datetime_col = "time",
-                                microhabitat_col = "microhabitat")
-  is.data.frame(prepared) && nrow(prepared) > 0
+# Unified in-memory data.frame and CSV input (AE comment on L110)
+ok("load_prepared_data() accepts both an in-memory data.frame and a CSV path", {
+  prepared_df <- load_prepared_data(microclimate_sample, datetime_col = "time",
+                                    microhabitat_col = "microhabitat")
+  tmp_csv <- tempfile(fileext = ".csv")
+  on.exit(unlink(tmp_csv), add = TRUE)
+  utils::write.csv(microclimate_sample, tmp_csv, row.names = FALSE)
+  prepared_csv <- load_prepared_data(tmp_csv, includes_index = FALSE,
+                                     datetime_col = "time",
+                                     microhabitat_col = "microhabitat")
+  is.data.frame(prepared_df) && nrow(prepared_df) > 0 && isTRUE(all.equal(prepared_df, prepared_csv))
 })
 
 # The train_rf() example quoted in the response letter

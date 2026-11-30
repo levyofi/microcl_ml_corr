@@ -41,6 +41,7 @@ A data.frame with parsed datetime and (optionally) one-hot encoded microhabitat.
 \description{
 Loads a CSV produced by the data alignment pipeline and prepares it
 for ML training: parses datetime, one-hot encodes categorical microhabitat.
+Thin CSV-specific wrapper around \code{\link{load_prepared_data}}.
 }
 \examples{
 csv_path <- get_example_data("desert_data_preprocessed.csv")
@@ -48,5 +49,5 @@ loaded <- load_prepared_csv_data(csv_path)
 head(loaded[, c("time", "microhabitat", "predicted", "residual")])
 }
 \seealso{
-\code{\link{prepare_dataframe}} for preparing an in-memory data.frame.
+\code{\link{load_prepared_data}} for loading either an in-memory \code{data.frame} or a CSV file.
 }
