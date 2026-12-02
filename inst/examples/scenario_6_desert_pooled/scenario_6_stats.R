@@ -14,11 +14,15 @@ source(file.path(pkg_base, "examples_utility_functions.R"))
 SCENARIO_DIR <- "."
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 DATA_PATH   <- get_example_data("desert_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("desert_splits.csv")
 SITE_COL    <- "site_id"
 
 data   <- load_prepared_csv_data(DATA_PATH, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "Season",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 
 feature_cols <- get_feature_columns(splits$train)
 scaled       <- lstm_scaling(splits$train, splits$val, splits$test)

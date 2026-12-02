@@ -3,10 +3,15 @@ suppressPackageStartupMessages({ library(microclCorr); library(ranger); library(
 pkg_base <- ".."; if (!file.exists(file.path(pkg_base, "examples_utility_functions.R"))) pkg_base <- system.file("examples", package = "microclCorr")
 source(file.path(pkg_base, "examples_utility_functions.R"))
 RESULTS_DIR <- "./results"; DATA_PATH <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("beach_splits.csv"); SITE_COL <- "time_series_site"
+SITE_COL <- "time_series_site"
 data <- load_prepared_csv_data(DATA_PATH, is_continuous_microhabitat = FALSE, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
 if ("microhabitat_sun" %in% names(data)) data$microhabitat_sun <- NULL
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "location",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 feature_cols <- get_feature_columns(splits$train)
 sites <- unique(splits$train[[SITE_COL]])
 eval_rows <- list(); pred_dfs <- list(); daily_rows <- list()

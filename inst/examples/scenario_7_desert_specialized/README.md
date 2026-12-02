@@ -4,8 +4,8 @@ Separate models are trained per desert region (Mishmar, Tzeelim) and tested on l
 with results aggregated by microhabitat type.
 
 **Comparisons:**
-- Scenario 3 (single loggers): RF RMSE = 1.884 °C, 73.9%, ~448–1,570 train rows per logger.
-- Scenario 6 (pooled, all 48 loggers): RF avg ~1.04 °C, ~87.6%, 118,753 train rows.
+- Scenario 3 (single loggers): RF RMSE = 1.93 °C, 74.2%, 262 and 1,757 train rows for its two loggers.
+- Scenario 6 (pooled, all 48 loggers): RF avg 2.09 °C, 73.9%, 88,581 train rows.
 
 ## Prerequisites
 
@@ -34,14 +34,18 @@ source(system.file("examples", "scenario_7_desert_specialized", "run_scenario_7.
 | File | Description |
 |------|-------------|
 | `desert_data_preprocessed.csv` | Pre-aligned logger + NicheMapR data for all 48 desert sites |
-| `desert_splits.csv` | Pre-defined train/validation/test block indices shared across scenarios 6 and 7 |
+
+The data are split inside the script with `stratified_split_train_val_test()`: whole 7-day
+blocks are held out, drawn separately for each deployment season (`stratify_col = "Season"`), so
+all 48 loggers share the same test weeks. Scenarios 6 and 7 use the same call and seed, so both
+are tested on the same rows.
 
 ## Sample sizes per region
 
 | Region | Train rows | Validation rows |
 |--------|------------|-----------------|
-| Mishmar | 81,428 | 16,620 |
-| Tzeelim | 56,668 | 10,528 |
+| Mishmar | 46,303 | 6,806 |
+| Tzeelim | 42,278 | 6,254 |
 
 ## Outputs
 
@@ -52,6 +56,7 @@ source(system.file("examples", "scenario_7_desert_specialized", "run_scenario_7.
 
 ## Key result
 
-RF avg ~1.05 °C (~87.5% improvement) — matches the fully pooled model (Scenario 6, ~1.04 °C),
-confirming that region-specific specialisation adds no benefit in the desert. Both substantially
-outperform the single-logger baseline (Scenario 3, 1.884 °C) but use far more training data.
+RF avg 2.09 °C (73.9% improvement) and LSTM 2.02 °C (74.8%) — matches the fully pooled model
+(Scenario 6, 2.09 °C RF and 2.02 °C LSTM), confirming that region-specific specialisation adds no
+benefit in the desert. The single-logger baseline (Scenario 3, 1.93 °C) is tested on different held-out weeks,
+so it is not directly comparable.

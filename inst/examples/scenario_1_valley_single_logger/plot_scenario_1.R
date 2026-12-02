@@ -6,17 +6,30 @@ library(ggpubr)
 library(gridExtra)
 library(cowplot)
 
-if (!exists("SEED")) SEED <- 123
-if (!exists("load_prepared_csv_data")) {
-  root_dir <- if (file.exists("examples_utility_functions.R")) "." else ".."
-  source(file.path(root_dir, "examples_utility_functions.R"))
+# Load the package and the shared helper functions. The helper file is looked
+# for in the working directory, its parent, inst/examples, and the installed
+# package, so this script can be sourced from the package root, from
+# inst/examples, from this scenario's folder, or from any project folder.
+library(microclCorr)
+if (!exists("find_scenario_dir")) {
+  helpers_candidates <- c(
+    "examples_utility_functions.R",
+    file.path("..", "examples_utility_functions.R"),
+    file.path("inst", "examples", "examples_utility_functions.R"),
+    system.file("examples", "examples_utility_functions.R", package = "microclCorr")
+  )
+  helpers_file <- helpers_candidates[nzchar(helpers_candidates) & file.exists(helpers_candidates)][1]
+  if (is.na(helpers_file)) {
+    stop("Could not locate examples_utility_functions.R.", call. = FALSE)
+  }
+  source(helpers_file)
   library(keras3)
   library(reticulate)
-  library(microclCorr)
 }
 
 cat("\n=== Scenario 1: Valley (Harod) ===\n")
-SCENARIO_DIR <- if (dir.exists("scenario_1_valley_single_logger")) "scenario_1_valley_single_logger" else "."
+# Folder that holds results/ (written by run_scenario_1.R); figures are saved there too.
+SCENARIO_DIR <- find_scenario_dir("scenario_1_valley_single_logger")
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 
 DATA_PATH <- get_example_data("Harod_dataset.csv")
@@ -42,8 +55,10 @@ for (task in tasks_s1) {
   data <- data[data$time_series_doc == task$site, ]
   stats_list[[task$name]] <- logger_temp_stats(data, task$title)
 
+  # Same split seed as run_scenario_1.R, so the figures show the held-out week
+  # and not rows the saved models were trained on.
   splits <- split_train_val_test(data, train_pct = 0.75, val_pct = 0.125,
-                                  block_days = 7, use_blocks = TRUE, seed = SEED)
+                                  block_days = 7, use_blocks = TRUE, seed = SPLIT_SEED)
   feature_cols <- get_feature_columns(splits$train)
   scaled       <- lstm_scaling(splits$train, splits$val, splits$test)
   lstm_2h      <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test,
@@ -74,7 +89,7 @@ for (task in tasks_s1) {
 
 ggsave(file.path(SCENARIO_DIR, "prediction_examples_valley.png"),
        ggpubr::ggarrange(plotlist = unname(excerpt_panels), ncol = 1, common.legend = TRUE, legend = "top"),
-       width = 12, height = 10, dpi = 300)
+       width = 12, height = 10, dpi = 300, bg = "white")
 
 col_letters_s1 <- list(
   harod2_air = c("(a)", "(d)", "(g)"),
@@ -99,12 +114,11 @@ p_grid_s1 <- cowplot::plot_grid(
   hist_panels[[1]], hist_panels[[2]], hist_panels[[3]],
   ncol = 3, align = "h", axis = "tb"
 )
-leg_s1 <- cowplot::get_legend(hist_panels[[1]] + ggplot2::theme(legend.position = "bottom", legend.direction = "horizontal"))
+leg_s1 <- ggpubr::get_legend(hist_panels[[1]], position = "bottom")
 fig4_final <- cowplot::plot_grid(p_grid_s1, leg_s1, ncol = 1, rel_heights = c(1, 0.08))
 
 ggsave(file.path(SCENARIO_DIR, "residual_histogram_valley.png"),
-       fig4_final, width = 15, height = 8, dpi = 300)
+       fig4_final, width = 15, height = 8, dpi = 300, bg = "white")
 
-stats_df <- do.call(rbind, stats_list)
-write.csv(stats_df, file.path(RESULTS_DIR, "logger_temp_stats.csv"), row.names = FALSE)
+# results/logger_temp_stats.csv is written by run_scenario_1.R and is not rewritten here.
 cat("  Saved all outputs (Scenario 1 Valley)\n")

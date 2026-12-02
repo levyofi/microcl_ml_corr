@@ -14,7 +14,8 @@ source(file.path(pkg_base, "examples_utility_functions.R"))
 SCENARIO_DIR <- "."
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 DATA_PATH    <- get_example_data("desert_data_preprocessed.csv")
-SEED <- 42
+# The split uses SPLIT_SEED (from examples_utility_functions.R), the same
+# seed as run_scenario_3.R, so the statistics are computed on the held-out weeks.
 
 loggers <- c("Rock_S_T_2_W", "Bush_S_T_2_W")
 eval_rows  <- list()
@@ -25,7 +26,7 @@ for (logger in loggers) {
   data <- load_prepared_csv_data(DATA_PATH, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
   data <- data[data$site_id == logger, ]
   
-  splits <- split_train_val_test(data, train_pct = 0.75, val_pct = 0.125, block_days = 7, use_blocks = TRUE, seed = SEED)
+  splits <- split_train_val_test(data, train_pct = 0.75, val_pct = 0.125, block_days = 7, use_blocks = TRUE, seed = SPLIT_SEED)
   feature_cols <- get_feature_columns(splits$train)
   scaled       <- lstm_scaling(splits$train, splits$val, splits$test)
   lstm_2h      <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test, window_size = 2, ts_names_col = "site_id")

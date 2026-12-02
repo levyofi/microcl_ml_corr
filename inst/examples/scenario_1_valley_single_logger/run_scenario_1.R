@@ -55,7 +55,7 @@ check_lstm_environment()
 library(microclCorr)
 
 # ── Settings ──────────────────────────────────────────────────────────────────
-SEED <- 42   # test block = May 14–20 (previously 123 = Apr 2–8, which showed over-correction)
+SEED <- 42   # random seed for model tuning and training
 
 DATA_PATH    <- get_example_data("Harod_dataset.csv")
 SCENARIO_DIR <- file.path("inst", "examples", "scenario_1_valley_single_logger")
@@ -89,12 +89,16 @@ for (task in tasks) {
   # ── Step 2: Split — 75% train, 12.5% validation, 12.5% test ────────────────
   # Blocks of 7 consecutive days are randomly assigned to each role.
   # This prevents the model from "seeing the future" during training.
+  # SPLIT_SEED is defined once in examples_utility_functions.R and is also used
+  # by scenario_1_stats.R and plot_scenario_1.R, so all three scripts hold out
+  # the same week: May 14–20. (A split seed of 123 holds out Apr 2–8 instead,
+  # which showed over-correction.)
   splits <- split_train_val_test(data,
                                   train_pct  = 0.75,
                                   val_pct    = 0.125,
                                   block_days = 7,
                                   use_blocks = TRUE,
-                                  seed       = SEED)
+                                  seed       = SPLIT_SEED)
   cat(sprintf("Train: %d | Val: %d | Test: %d rows\n",
               nrow(splits$train), nrow(splits$val), nrow(splits$test)))
 

@@ -6,17 +6,30 @@ library(ggpubr)
 library(gridExtra)
 library(cowplot)
 
-if (!exists("SEED")) SEED <- 123
-if (!exists("load_prepared_csv_data")) {
-  root_dir <- if (file.exists("examples_utility_functions.R")) "." else ".."
-  source(file.path(root_dir, "examples_utility_functions.R"))
+# Load the package and the shared helper functions. The helper file is looked
+# for in the working directory, its parent, inst/examples, and the installed
+# package, so this script can be sourced from the package root, from
+# inst/examples, from this scenario's folder, or from any project folder.
+library(microclCorr)
+if (!exists("find_scenario_dir")) {
+  helpers_candidates <- c(
+    "examples_utility_functions.R",
+    file.path("..", "examples_utility_functions.R"),
+    file.path("inst", "examples", "examples_utility_functions.R"),
+    system.file("examples", "examples_utility_functions.R", package = "microclCorr")
+  )
+  helpers_file <- helpers_candidates[nzchar(helpers_candidates) & file.exists(helpers_candidates)][1]
+  if (is.na(helpers_file)) {
+    stop("Could not locate examples_utility_functions.R.", call. = FALSE)
+  }
+  source(helpers_file)
   library(keras3)
   library(reticulate)
-  library(microclCorr)
 }
 
 cat("\n=== Scenario 3: Judean Desert (Tzeelim) ===\n")
-SCENARIO_DIR <- if (dir.exists("scenario_3_desert_single_logger")) "scenario_3_desert_single_logger" else "."
+# Folder that holds results/ (written by run_scenario_3.R); figures are saved there too.
+SCENARIO_DIR <- find_scenario_dir("scenario_3_desert_single_logger")
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 
 SITE_COL_3 <- "site_id"
@@ -39,7 +52,9 @@ for (task in tasks_s3) {
   data <- data[data[[SITE_COL_3]] == task$site, ]
   stats_list[[task$name]] <- logger_temp_stats(data, task$title)
 
-  splits <- split_train_val_test(data, train_pct = 0.75, val_pct = 0.125, block_days = 7, use_blocks = TRUE, seed = SEED)
+  # Same split seed as run_scenario_3.R, so the figures show the held-out weeks
+  # and not rows the saved models were trained on.
+  splits <- split_train_val_test(data, train_pct = 0.75, val_pct = 0.125, block_days = 7, use_blocks = TRUE, seed = SPLIT_SEED)
   feature_cols <- get_feature_columns(splits$train)
   scaled       <- lstm_scaling(splits$train, splits$val, splits$test)
   lstm_2h      <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test, window_size = 2, ts_names_col = SITE_COL_3)
@@ -61,11 +76,11 @@ for (task in tasks_s3) {
 
 ggsave(file.path(SCENARIO_DIR, "prediction_examples_desert.png"),
        ggpubr::ggarrange(plotlist = unname(excerpt_panels), ncol = 2, common.legend = TRUE, legend = "top"),
-       width = 12, height = 5, dpi = 300)
+       width = 12, height = 5, dpi = 300, bg = "white")
 
 ggsave(file.path(SCENARIO_DIR, "residual_histogram_desert.png"),
        ggpubr::ggarrange(plotlist = unname(hist_panels), ncol = 2, common.legend = TRUE, legend = "bottom"),
-       width = 12, height = 12, dpi = 300)
+       width = 12, height = 12, dpi = 300, bg = "white")
 
 stats_df <- do.call(rbind, stats_list)
 write.csv(stats_df, file.path(RESULTS_DIR, "logger_temp_stats.csv"), row.names = FALSE)

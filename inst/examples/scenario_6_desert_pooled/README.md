@@ -1,11 +1,11 @@
 # Scenario 6: Judean Desert — Pooled Spatial Generalization
 
-A single unified model is trained on all 48 desert logger sites combined (118,753 train rows)
+A single unified model is trained on all 48 desert logger sites combined (88,581 train rows)
 and tested on each individual site, with results aggregated by region and microhabitat.
 
-**Comparison — Scenario 3 (single loggers):** RF RMSE = 1.884 °C, 73.9% improvement,
-~448–1,570 train rows per logger. The pooled model uses far more data, so gains are
-volume-confounded.
+**Comparison — Scenario 3 (single loggers):** RF RMSE = 1.93 °C, 74.2% improvement,
+262 and 1,757 train rows for its two loggers. The pooled model uses far more data and is tested on
+different held-out weeks, so the two are not directly comparable.
 
 ## Prerequisites
 
@@ -26,23 +26,33 @@ setup_tensorflow()
 Once TensorFlow is configured, run the scenario:
 
 ```r
+# 1. Run the ML pipeline (trains models, evaluates correction, saves results)
 source(system.file("examples", "scenario_6_desert_pooled", "run_scenario_6.R", package = "microclCorr"))
+
+# 2. (Optional) Generate diagnostic figures (requires ggplot2, gridExtra, ggpubr, cowplot)
+source(system.file("examples", "scenario_6_desert_pooled", "plot_scenario_6.R", package = "microclCorr"))
 ```
+
+The figures are saved next to the `results/` folder that step 1 creates, so run both steps from the same working directory.
 
 ## Input
 
 | File | Description |
 |------|-------------|
 | `desert_data_preprocessed.csv` | Pre-aligned logger + NicheMapR data for all 48 desert sites |
-| `desert_splits.csv` | Pre-defined train/validation/test block indices shared across scenarios 6 and 7 |
+
+The data are split inside the script with `stratified_split_train_val_test()`: whole 7-day
+blocks are held out, drawn separately for each deployment season (`stratify_col = "Season"`), so
+all 48 loggers share the same test weeks. Scenarios 6 and 7 use the same call and seed, so both
+are tested on the same rows.
 
 ## Sample sizes
 
 | Split | Rows |
 |-------|------|
-| Train | 118,753 |
-| Validation | 23,148 |
-| Test | 33,486 |
+| Train | 88,581 |
+| Validation | 13,060 |
+| Test | 20,976 |
 
 ## Outputs
 
@@ -53,7 +63,6 @@ source(system.file("examples", "scenario_6_desert_pooled", "run_scenario_6.R", p
 
 ## Key result
 
-RF avg ~1.04 °C (~87.6% improvement) — substantially better than the single-logger baseline
-in Scenario 3 (1.884 °C, 73.9%) but with vastly more training data. Matches the specialized
-per-region models in Scenario 7 (~1.05 °C), confirming that one pooled model suffices across
-the full Judean Desert.
+RF avg 2.09 °C (73.9% improvement) and LSTM 2.02 °C (74.6%), on weeks that no desert logger was
+trained on. Matches the specialized per-region models in Scenario 7 (2.09 °C avg RF, 2.02 °C avg
+LSTM), confirming that one pooled model suffices across the full Judean Desert.

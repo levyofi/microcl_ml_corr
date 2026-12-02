@@ -584,8 +584,7 @@ setup_tensorflow <- function(envname = "microcl_env", install_if_missing = NULL)
 #' Otherwise, it is downloaded on demand from the repository and cached.
 #'
 #' @param filename Character. Name of the dataset file (e.g. \code{"Harod_dataset.csv"},
-#'   \code{"Beach_data_preprocessed.csv"}, \code{"desert_data_preprocessed.csv"},
-#'   \code{"beach_splits.csv"}, \code{"desert_splits.csv"}).
+#'   \code{"Beach_data_preprocessed.csv"}, \code{"desert_data_preprocessed.csv"}).
 #' @param dest_dir Character. Directory where downloaded files should be cached.
 #'   Defaults to \code{tools::R_user_dir("microclCorr", "data")}.
 #' @param base_url Character. Base URL for on-demand downloads.

@@ -13,8 +13,6 @@ library(ggplot2)
 library(gridExtra)
 library(cowplot)
 
-SEED <- 123
-
 scenarios <- c(
   "scenario_1_valley_single_logger/plot_scenario_1.R",
   "scenario_2_beach_single_logger/plot_scenario_2.R",

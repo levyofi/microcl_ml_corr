@@ -24,9 +24,9 @@
 #      This isolates whether the gain from pooling comes from spatial diversity
 #      or simply from having more data.
 #
-# Compare with: Scenario 2 (single logger, ~1,405 train rows)
-# Note: strategy B uses all Ashkelon loggers combined (~4,631 rows), which
-#       is already ~3× more data than the single logger in Scenario 2.
+# Compare with: Scenario 2 (single logger, 1,528 train rows)
+# Note: strategy B uses all Ashkelon loggers combined (3,865 rows), which
+#       is already ~2.5× more data than the single logger in Scenario 2.
 # =============================================================================
 #
 # Note:
@@ -56,7 +56,6 @@ SITE_COL     <- "time_series_site"
 N_DOWNSAMPLE <- 10   # number of random subsamples to average for strategy D
 
 DATA_PATH    <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH  <- get_example_data("beach_splits.csv")
 RESULTS_DIR  <- file.path("inst", "examples", "scenario_8_zero_shot_transfer", "results")
 SCENARIO_DIR <- file.path("inst", "examples", "scenario_8_zero_shot_transfer")
 dir.create(RESULTS_DIR, showWarnings = FALSE, recursive = TRUE)
@@ -71,7 +70,14 @@ data <- load_prepared_csv_data(DATA_PATH,
 if ("microhabitat_sun" %in% names(data)) data$microhabitat_sun <- NULL
 
 # ── Step 2: Split into train / validation / test ───────────────────────────────
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+# Same split call and SPLIT_SEED as Scenario 4: 7-day blocks drawn per beach
+# location, so all loggers at a location share the same held-out weeks.
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "location",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 
 # ── Step 3: Select predictor columns ──────────────────────────────────────────
 feature_cols <- get_feature_columns(splits$train)
@@ -100,8 +106,13 @@ for (target in c("Ashkelon", "Range_24", "Rosh_HaNikra")) {
   rmse_raw  <- sqrt(mean(y_test^2)) # baseline: error if we apply NO correction
 
   # ── Strategy A: Zero-Shot — train on the other two locations ────────────────
+  # The model settings are chosen on the validation weeks of those two
+  # locations, so no data from the target location is used at any stage.
   train_other <- splits$train[splits$train$location != target, ]
-  rf_zs <- train_rf(train_other[, feature_cols], train_other$residual, seed = SEED)
+  val_other   <- splits$val  [splits$val$location   != target, ]
+  rf_zs <- train_rf(train_other[, feature_cols], train_other$residual,
+                    val_X = val_other[, feature_cols], val_y = val_other$residual,
+                    seed  = SEED)
   m_zs  <- evaluate_correction(rf_zs, test_loc[, feature_cols], y_test, base_test,
                                 model_type = "rf")
   results[[length(results) + 1]] <- data.frame(
@@ -115,7 +126,10 @@ for (target in c("Ashkelon", "Range_24", "Rosh_HaNikra")) {
 
   # ── Strategy B: Specialized — train on local data only (best case for local) ──
   train_local <- splits$train[splits$train$location == target, ]
-  rf_loc <- train_rf(train_local[, feature_cols], train_local$residual, seed = SEED)
+  val_local   <- splits$val  [splits$val$location   == target, ]
+  rf_loc <- train_rf(train_local[, feature_cols], train_local$residual,
+                     val_X = val_local[, feature_cols], val_y = val_local$residual,
+                     seed  = SEED)
   m_loc  <- evaluate_correction(rf_loc, test_loc[, feature_cols], y_test, base_test,
                                  model_type = "rf")
   results[[length(results) + 1]] <- data.frame(
@@ -123,7 +137,9 @@ for (target in c("Ashkelon", "Range_24", "Rosh_HaNikra")) {
     train_size = nrow(train_local), rmse_base = rmse_raw, rmse_corr = m_loc$rmse_corr)
 
   # ── Strategy C: Pooled — train on all three locations (includes the target) ──
-  rf_all <- train_rf(splits$train[, feature_cols], splits$train$residual, seed = SEED)
+  rf_all <- train_rf(splits$train[, feature_cols], splits$train$residual,
+                     val_X = splits$val[, feature_cols], val_y = splits$val$residual,
+                     seed  = SEED)
   m_all  <- evaluate_correction(rf_all, test_loc[, feature_cols], y_test, base_test,
                                  model_type = "rf")
   results[[length(results) + 1]] <- data.frame(
@@ -138,7 +154,9 @@ for (target in c("Ashkelon", "Range_24", "Rosh_HaNikra")) {
     set.seed(s)
     idx   <- sample(nrow(splits$train), N_local)   # random subset of size N_local
     rf_ds <- train_rf(splits$train[idx, feature_cols],
-                       splits$train$residual[idx], seed = s)
+                       splits$train$residual[idx],
+                       val_X = splits$val[, feature_cols], val_y = splits$val$residual,
+                       seed  = s)
     evaluate_correction(rf_ds, test_loc[, feature_cols], y_test, base_test,
                          model_type = "rf")$rmse_corr
   }, numeric(1))
@@ -155,8 +173,11 @@ results_df$improvement_pct <- (results_df$rmse_base - results_df$rmse_corr) /
                                results_df$rmse_base * 100
 
 # ── Step 8: Save results ──────────────────────────────────────────────────────
+# One row per target location and training strategy. (zero_shot_results.csv,
+# with one row per target for the zero-shot model only, is written by
+# scenario_8_stats.R.)
 write.csv(results_df,
-          file.path(RESULTS_DIR, "zero_shot_results.csv"),
+          file.path(RESULTS_DIR, "zero_shot_strategies.csv"),
           row.names = FALSE)
 
 cat("\nResults:\n")

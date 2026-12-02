@@ -1,10 +1,11 @@
 # Scenario 4: Beach Habitat — Pooled Spatial Generalization
 
-A single unified model is trained on all 7 beach logger sites combined (13,988 train rows)
+A single unified model is trained on all 7 beach logger sites combined (10,227 train rows)
 and evaluated on each individual site.
 
-**Comparison — Scenario 2 (single logger):** RF RMSE = 3.06 °C, 62.6% improvement, ~1,405 train rows.
-The pooled model uses ~10× more data, so gains are volume-confounded (see Scenario 8).
+**Comparison — Scenario 2 (single logger):** RF RMSE = 1.46 °C, 87.8% improvement, 1,528 train rows.
+The pooled model uses ~7× more data and is tested on different held-out weeks, so the two are
+not directly comparable (see Scenario 8).
 
 ## Prerequisites
 
@@ -33,15 +34,19 @@ source(system.file("examples", "scenario_4_beach_pooled", "run_scenario_4.R", pa
 | File | Description |
 |------|-------------|
 | `Beach_data_preprocessed.csv` | Pre-aligned logger + NicheMapR data for all beach sites |
-| `beach_splits.csv` | Pre-defined train/validation/test block indices shared across scenarios 4 and 5 |
+
+The data are split inside the script with `stratified_split_train_val_test()`: whole 7-day
+blocks are held out, drawn separately for each beach location (`stratify_col = "location"`), so
+all loggers at a location share the same test weeks. Scenarios 4, 5 and 8 use the same call and
+seed, so all three are tested on the same rows.
 
 ## Sample sizes
 
 | Split | Rows |
 |-------|------|
-| Train | 13,988 |
-| Validation | 4,210 |
-| Test | 4,487 |
+| Train | 10,227 |
+| Validation | 1,403 |
+| Test | 2,704 |
 
 ## Outputs
 
@@ -52,6 +57,6 @@ source(system.file("examples", "scenario_4_beach_pooled", "run_scenario_4.R", pa
 
 ## Key result
 
-RF avg RMSE = 0.875 °C (89.7% improvement) — substantially better than the single-logger
-baseline in Scenario 2 but with ~10× more training data. Matches the specialized per-location
-models in Scenario 5 (~0.84 °C avg RF), confirming that a single pooled model is sufficient.
+RF avg RMSE = 2.00 °C (78.5% improvement) and LSTM 1.80 °C (80.6%), on weeks that no logger at
+the same location was trained on. Slightly more accurate than the specialized per-location models
+in Scenario 5 (2.17 °C avg RF, 1.96 °C avg LSTM), so a single pooled model is sufficient.

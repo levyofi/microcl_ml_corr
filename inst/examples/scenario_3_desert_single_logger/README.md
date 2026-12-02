@@ -42,11 +42,12 @@ source(system.file("examples", "scenario_3_desert_single_logger", "plot_scenario
 | File | Description |
 |------|-------------|
 | `results/` | Per-microhabitat CSV with RMSE before and after correction |
-| `prediction_examples_desert.png` | 120-hour observed vs. corrected predictions |
+| `prediction_examples_desert.png` | 96-hour observed vs. corrected predictions (held-out test weeks) |
+| `residual_histogram_desert.png` | Prediction-error histograms before and after correction (held-out test weeks) |
 | `scenario_3_report.md` | Full results report |
 
 ## Key result
 
-Average RMSE reduced from ~6.4 °C (NicheMapR baseline) to ~1.9 °C for both models (~71% improvement).
-RF leads on Rock; LSTM leads on Bush. To find the minimum training days needed,
+Average RMSE reduced from ~7.6 °C (NicheMapR baseline) to 1.93 °C with RF (74.2%) and 2.02 °C with LSTM (72.8%).
+LSTM is slightly better on Rock; RF is better on Bush. To find the minimum training days needed,
 use `find_min_training_days()` in `examples_utility_functions.R`.

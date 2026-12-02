@@ -18,6 +18,11 @@
 #   please configure and install the required environment by running:
 #       library(microclCorr)
 #       setup_tensorflow()
+#
+# Note:
+#   This script trains the models, evaluates performance, and outputs CSV results.
+#   To generate diagnostic figures, run plot_scenario_6.R (requires ggplot2,
+#   gridExtra, ggpubr, and cowplot).
 # =============================================================================
 
 helpers_candidates <- c(
@@ -41,7 +46,6 @@ SEED        <- 42
 SITE_COL    <- "site_id"
 
 DATA_PATH   <- get_example_data("desert_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("desert_splits.csv")
 RESULTS_DIR <- file.path("inst", "examples", "scenario_6_desert_pooled", "results")
 dir.create(RESULTS_DIR, showWarnings = FALSE, recursive = TRUE)
 
@@ -54,9 +58,19 @@ data <- load_prepared_csv_data(DATA_PATH,
                                includes_index  = TRUE)
 
 # ── Step 2: Split into train / validation / test ───────────────────────────────
-# Use pre-defined time blocks shared with Scenario 7, ensuring that both
-# scenarios are evaluated on the same test rows for a fair comparison.
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+# Rows are divided into 7-day blocks, which are randomly assigned to training
+# (75%), validation (12.5%) and test (12.5%). The blocks are drawn separately
+# for each deployment season (stratify_col = "Season"), so all loggers
+# recording in a season, at both locations, share the same held-out weeks:
+# during a test week, no logger is in the training set. Scenario 7 uses the
+# same call and the same SPLIT_SEED, so both scenarios are evaluated on the
+# same test rows for a fair comparison.
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "Season",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 cat(sprintf("Train: %d | Validation: %d | Test: %d rows\n",
             nrow(splits$train), nrow(splits$val), nrow(splits$test)))
 
@@ -66,7 +80,10 @@ feature_cols <- get_feature_columns(splits$train)
 # ── Step 4: Train a Random Forest ─────────────────────────────────────────────
 # The RF is trained on all 48 sites at once — it will learn correction patterns
 # that generalise across both regions and all microhabitat types.
-rf_model <- train_rf(splits$train[, feature_cols], splits$train$residual, seed = SEED)
+# The model settings are chosen on the validation weeks.
+rf_model <- train_rf(splits$train[, feature_cols], splits$train$residual,
+                     val_X = splits$val[, feature_cols], val_y = splits$val$residual,
+                     seed  = SEED)
 
 # ── Step 5: Train an LSTM neural network ──────────────────────────────────────
 # Normalise, then reshape the data into 2-hour windows per logger.
@@ -131,4 +148,5 @@ save_correction_model(lstm_model, scaler = scaled$scaler, feature_cols = feature
 cat("\nAverage performance by region and microhabitat:\n")
 print(aggregate(cbind(rmse_base, rmse_corr, improvement_pct) ~ model + region + microhabitat,
                 results_df, mean))
+cat("\nNote: To generate figures, run plot_scenario_6.R (requires ggplot2, gridExtra, ggpubr, cowplot).\n")
 cat("=== Scenario 6 complete ===\n")

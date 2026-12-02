@@ -2,7 +2,7 @@
 if (file.exists("R/utils.R")) {
   root <- "."
 } else if (file.exists("../../../R/utils.R")) {
-  root <- "../../..."
+  root <- "../../.."
 } else {
   root <- "../.."
 }
@@ -15,7 +15,6 @@ library(microclCorr)
 library(ggplot2)
 library(ggpubr)
 
-SEED <- 11
 DATA_PATH    <- get_example_data("Harod_dataset.csv")
 SCENARIO_DIR <- file.path(root, "inst", "examples", "scenario_1_valley_single_logger")
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
@@ -36,7 +35,7 @@ for (task in tasks_s1) {
   data <- data[data$time_series_doc == task$site, ]
 
   splits <- split_train_val_test(data, train_pct = 0.75, val_pct = 0.125,
-                                  block_days = 7, use_blocks = TRUE, seed = SEED)
+                                  block_days = 7, use_blocks = TRUE, seed = SPLIT_SEED)
   feature_cols <- get_feature_columns(splits$train)
   scaled       <- lstm_scaling(splits$train, splits$val, splits$test)
   lstm_2h      <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test,

@@ -6,25 +6,42 @@ library(ggpubr)
 library(gridExtra)
 library(cowplot)
 
-if (!exists("SEED")) SEED <- 123
-if (!exists("load_prepared_csv_data")) {
-  root_dir <- if (file.exists("examples_utility_functions.R")) "." else ".."
-  source(file.path(root_dir, "examples_utility_functions.R"))
+# Load the package and the shared helper functions. The helper file is looked
+# for in the working directory, its parent, inst/examples, and the installed
+# package, so this script can be sourced from the package root, from
+# inst/examples, from this scenario's folder, or from any project folder.
+library(microclCorr)
+if (!exists("find_scenario_dir")) {
+  helpers_candidates <- c(
+    "examples_utility_functions.R",
+    file.path("..", "examples_utility_functions.R"),
+    file.path("inst", "examples", "examples_utility_functions.R"),
+    system.file("examples", "examples_utility_functions.R", package = "microclCorr")
+  )
+  helpers_file <- helpers_candidates[nzchar(helpers_candidates) & file.exists(helpers_candidates)][1]
+  if (is.na(helpers_file)) {
+    stop("Could not locate examples_utility_functions.R.", call. = FALSE)
+  }
+  source(helpers_file)
   library(keras3)
   library(reticulate)
-  library(microclCorr)
 }
 
 cat("\n=== Scenario 7: Desert Specialized ===\n")
-SCENARIO_DIR <- if (dir.exists("scenario_7_desert_specialized")) "scenario_7_desert_specialized" else "."
+# Folder that holds results/ (written by run_scenario_7.R); figures are saved there too.
+SCENARIO_DIR <- find_scenario_dir("scenario_7_desert_specialized")
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 
 DATA_PATH_D   <- get_example_data("desert_data_preprocessed.csv")
-SPLITS_PATH_D <- get_example_data("desert_splits.csv")
 SITE_COL_D    <- "site_id"
 
 data_d  <- load_prepared_csv_data(DATA_PATH_D, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
-splits_d <- load_splits_from_csv(data_d, SPLITS_PATH_D, SITE_COL_D)
+splits_d <- stratified_split_train_val_test(data_d,
+                                            train_pct    = 0.75,
+                                            val_pct      = 0.125,
+                                            stratify_col = "Season",
+                                            block_days   = 7,
+                                            seed         = SPLIT_SEED)
 
 locs_s7        <- c("Mishmar", "Tzeelim")
 temp_panels    <- list()
@@ -88,7 +105,10 @@ for (loc in locs_s7) {
     stats_list[[site]] <- logger_temp_stats(site_data, site)
     daily_ext[[site]]  <- compute_daily_stats(full_df)
 
-    if (site %in% sample_loc) {
+    # Draw the six loggers named below. (Selecting "the first three loggers per
+    # location" only matched these names for one particular split.)
+    if (site %in% c("Bush_S_M_1_W", "Bush_M_M_1_W", "Rock_L_M_1_W",
+                    "Bush_M_T_1_W", "Rock_M_T_1_W", "Rock_L_T_2_W")) {
       clean_names <- c(
         "Bush_S_M_1_W" = "Small bush",
         "Bush_M_M_1_W" = "Medium bush",
@@ -115,13 +135,14 @@ for (loc in locs_s7) {
       hist_panels[[site]] <- make_residual_hist(full_df, panel_title,
                                                  xlim = xlim_site,
                                                  show_strip = TRUE,
-                                                 strip_text_size = 11)
+                                                 strip_text_size = 9)
     }
   }
 }
 
 arrange_with_rows <- function(panels) {
-  leg <- ggpubr::get_legend(panels[[1]])
+  # position = "bottom" also works for the histogram panels, whose own legend is switched off
+  leg <- ggpubr::get_legend(panels[[1]], position = "bottom")
   
   p_noleg <- lapply(panels, function(p) p + ggplot2::theme(legend.position = "none"))
   
@@ -129,7 +150,7 @@ arrange_with_rows <- function(panels) {
   row1 <- ggpubr::annotate_figure(row1, right = ggpubr::text_grob("Mishmar", rot = 270, face = "bold", size = 20))
   
   row2 <- ggpubr::ggarrange(plotlist = p_noleg[4:6], ncol = 3, nrow = 1, legend = "none")
-  row2 <- ggpubr::annotate_figure(row2, right = ggpubr::text_grob("Zeelim", rot = 270, face = "bold", size = 20))
+  row2 <- ggpubr::annotate_figure(row2, right = ggpubr::text_grob("Tzeelim", rot = 270, face = "bold", size = 20))
   
   grid_body <- ggpubr::ggarrange(row1, row2, ncol = 1, nrow = 2)
   ggpubr::ggarrange(grid_body, leg, ncol = 1, heights = c(1, 0.1))
@@ -147,7 +168,7 @@ grid_s7_excerpt <- list(
 
 ggsave(file.path(SCENARIO_DIR, "prediction_examples_desert_specialized.png"),
        arrange_with_rows(grid_s7_excerpt),
-       width = 15, height = 8, dpi = 300)
+       width = 15, height = 8, dpi = 300, bg = "white")
 
 grid_s7_hist <- list(
   hist_panels[["Bush_S_M_1_W"]], hist_panels[["Bush_M_M_1_W"]], hist_panels[["Rock_L_M_1_W"]],
@@ -156,7 +177,7 @@ grid_s7_hist <- list(
 
 ggsave(file.path(SCENARIO_DIR, "residual_histogram_desert_specialized.png"),
        arrange_with_rows(grid_s7_hist),
-       width = 15, height = 10, dpi = 300)
+       width = 15, height = 10, dpi = 300, bg = "white")
 
 stats_df <- do.call(rbind, stats_list)
 write.csv(stats_df, file.path(RESULTS_DIR, "logger_temp_stats.csv"), row.names = FALSE)

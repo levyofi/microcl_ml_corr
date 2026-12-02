@@ -6,29 +6,45 @@ library(ggpubr)
 library(gridExtra)
 library(cowplot)
 
-if (!exists("SEED")) SEED <- 123
-if (!exists("load_prepared_csv_data")) {
-  root_dir <- if (file.exists("examples_utility_functions.R")) "." else ".."
-  source(file.path(root_dir, "examples_utility_functions.R"))
+# Load the package and the shared helper functions. The helper file is looked
+# for in the working directory, its parent, inst/examples, and the installed
+# package, so this script can be sourced from the package root, from
+# inst/examples, from this scenario's folder, or from any project folder.
+library(microclCorr)
+if (!exists("find_scenario_dir")) {
+  helpers_candidates <- c(
+    "examples_utility_functions.R",
+    file.path("..", "examples_utility_functions.R"),
+    file.path("inst", "examples", "examples_utility_functions.R"),
+    system.file("examples", "examples_utility_functions.R", package = "microclCorr")
+  )
+  helpers_file <- helpers_candidates[nzchar(helpers_candidates) & file.exists(helpers_candidates)][1]
+  if (is.na(helpers_file)) {
+    stop("Could not locate examples_utility_functions.R.", call. = FALSE)
+  }
+  source(helpers_file)
   library(keras3)
   library(reticulate)
-  library(microclCorr)
 }
 
 cat("\n=== Scenario 5: Beach Specialized ===\n")
-SCENARIO_DIR <- if (dir.exists("scenario_5_beach_specialized")) "scenario_5_beach_specialized" else "."
+# Folder that holds results/ (written by run_scenario_5.R); figures are saved there too.
+SCENARIO_DIR <- find_scenario_dir("scenario_5_beach_specialized")
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 
 DATA_PATH_B   <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH_B <- get_example_data("beach_splits.csv")
 SITE_COL_B    <- "time_series_site"
 
 data_b <- load_prepared_csv_data(DATA_PATH_B, is_continuous_microhabitat = FALSE, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
 if ("microhabitat_sun" %in% names(data_b)) data_b$microhabitat_sun <- NULL
-splits_b      <- load_splits_from_csv(data_b, SPLITS_PATH_B, SITE_COL_B)
+splits_b      <- stratified_split_train_val_test(data_b,
+                                                 train_pct    = 0.75,
+                                                 val_pct      = 0.125,
+                                                 stratify_col = "location",
+                                                 block_days   = 7,
+                                                 seed         = SPLIT_SEED)
 
 locs_s5        <- c("Ashkelon", "Range_24", "Rosh_HaNikra")
-temp_panels    <- list()
 excerpt_panels <- list()
 hist_panels    <- list()
 daily_ext      <- list()
@@ -79,7 +95,6 @@ for (loc in locs_s5) {
 
     panel_key <- paste(loc, site, sep = "|")
 
-    temp_panels[[panel_key]]    <- make_pred_plot(head(site_df, 96), site, show_legend = TRUE)
     excerpt_panels[[panel_key]] <- make_pred_plot(head(site_df, 96), site, show_legend = TRUE)
     daily_ext[[panel_key]]      <- compute_daily_stats(site_df)
 
@@ -90,17 +105,13 @@ for (loc in locs_s5) {
 
 ncols_s5 <- 2
 
-ggsave(file.path(SCENARIO_DIR, "temporal_predictions_beach_specialized.png"),
-       arrange_with_legend(temp_panels, ncol = ncols_s5, legend_pos = "bottom"),
-       width = 14, height = ceiling(length(temp_panels) / ncols_s5) * 4, dpi = 300)
-
 ggsave(file.path(SCENARIO_DIR, "prediction_examples_beach_specialized.png"),
        arrange_with_legend(excerpt_panels, ncol = ncols_s5, legend_pos = "bottom"),
-       width = 14, height = ceiling(length(excerpt_panels) / ncols_s5) * 4, dpi = 300)
+       width = 14, height = ceiling(length(excerpt_panels) / ncols_s5) * 4, dpi = 300, bg = "white")
 
 ggsave(file.path(SCENARIO_DIR, "residual_histogram_beach_specialized.png"),
        arrange_with_legend(hist_panels, ncol = ncols_s5, legend_pos = "bottom"),
-       width = 14, height = ceiling(length(hist_panels) / ncols_s5) * 10, dpi = 300)
+       width = 14, height = ceiling(length(hist_panels) / ncols_s5) * 10, dpi = 300, bg = "white")
 
 stats_df <- do.call(rbind, stats_list)
 write.csv(stats_df, file.path(RESULTS_DIR, "logger_temp_stats.csv"), row.names = FALSE)

@@ -41,11 +41,12 @@ source(system.file("examples", "scenario_1_valley_single_logger", "plot_scenario
 | File | Description |
 |------|-------------|
 | `results/` | Per-microhabitat CSV with RMSE before and after correction |
-| `prediction_examples_valley.png` | 120-hour observed vs. corrected predictions |
+| `prediction_examples_valley.png` | 96-hour observed vs. corrected predictions (held-out test week) |
+| `residual_histogram_valley.png` | Prediction-error histograms before and after correction (held-out test week) |
 | `scenario_1_report.md` | Full results report |
 
 ## Key result
 
-Average RMSE across microhabitats reduced from ~5.2 °C (NicheMapR) to ~2.6 °C (RF, 42%)
-and ~2.9 °C (LSTM, 39%). RF leads on Sun and Shade; LSTM leads on Air.
+Average RMSE across microhabitats reduced from 7.25 °C (NicheMapR) to 2.36 °C (RF, 60.5%)
+and 2.20 °C (LSTM, 61.3%). LSTM is slightly better on Sun and Shade; RF is slightly better on Air.
 To explore how many days of data are needed, use `find_min_training_days()` in `examples_utility_functions.R`.

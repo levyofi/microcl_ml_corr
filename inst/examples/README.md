@@ -117,24 +117,24 @@ Scenarios 2, 3, 5, 6, 7 follow the same pattern as 1 and 4.
 
 ## Key findings across scenarios
 
-All values at 42 days of training data where applicable. RMSE in °C; lower is better.
+All values use each scenario's full training set and are measured on its held-out test weeks. RMSE in °C; lower is better.
 
 | Scenario | RF RMSE | RF improvement | LSTM RMSE | LSTM improvement |
 |----------|---------|---------------|-----------|-----------------|
-| 1 — Valley (single logger, avg across microhabitats) | 2.59 | 42% | 2.88 | 39% |
-| 2 — Beach (single logger) | 1.40 | 88% | 2.50 | 79% |
-| 3 — Desert (single logger, avg across microhabitats) | 1.87 | 71% | 1.89 | 71% |
-| 4 — Beach Pooled (13,988 train rows) | 0.88 | 90% | 2.09 | 75% |
-| 5 — Beach Specialized (4,631–4,893 rows/location) | ~0.84 | ~90% | ~1.87 | ~77% |
-| 6 — Desert Pooled (118,753 train rows) | ~1.04 | ~88% | ~1.51 | ~83% |
-| 7 — Desert Specialized (57k–81k rows/region) | ~1.05 | ~88% | ~1.40 | ~83% |
-| 8 — Zero-Shot (no local data) | ~3.0 | ~64% | — | — (RF only; see note) |
+| 1 — Valley (single logger, avg across microhabitats) | 2.36 | 61% | 2.20 | 61% |
+| 2 — Beach (single logger) | 1.46 | 88% | 1.13 | 91% |
+| 3 — Desert (single logger, avg across microhabitats) | 1.93 | 74% | 2.02 | 73% |
+| 4 — Beach Pooled (10,227 train rows) | 2.00 | 79% | 1.80 | 81% |
+| 5 — Beach Specialized (3,120–3,865 rows/location) | 2.17 | 77% | 1.96 | 79% |
+| 6 — Desert Pooled (88,581 train rows) | 2.09 | 74% | 2.02 | 75% |
+| 7 — Desert Specialized (42k–46k rows/region) | 2.09 | 74% | 2.02 | 75% |
+| 8 — Zero-Shot (no local data) | 2.65 | 73% | — | — (RF only; see note) |
 
-RF consistently outperforms LSTM on single-logger scenarios; the gap narrows
-with larger pooled datasets. Pooled and specialized models outperform
-single-logger models, but they also use much more training data.
-Scenario 8 shows that even without any local data, a model trained on nearby
-sites still reduces NicheMapR error by ~64%.
+RF and LSTM perform similarly in every scenario where both were trained (1–7).
+Scenarios 4–8 hold out whole weeks shared by all loggers at a location, so their
+results are not directly comparable with the single-logger scenarios (1–3), which
+are tested on different weeks. Scenario 8 shows that even without any local data,
+a model trained on nearby sites still reduces NicheMapR error by ~73%.
 
 > **Note — Scenario 8 (Zero-Shot):** only Random Forest is tested. The
 > zero-shot experiment focuses on whether *spatial generalisation* works at

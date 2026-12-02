@@ -11,9 +11,10 @@ Split: 75% train / 12.5% validation / 12.5% test (random 7-day blocks). Full tra
 | Shade | 985 | 168 | 168 |
 | Air | 984 | 168 | 168 |
 
-Test block: **May 14–20** (SEED = 42). This block was selected because it produces the most
-representative correction results — the NicheMapR bias in the test period matches the training
-bias closely, avoiding the over-correction artefact seen when Apr 2–8 is held out (see Section 6).
+Test block: **May 14–20** (`SPLIT_SEED = 42`). Section 7 repeats the analysis with each of the
+eight weeks held out in turn: the errors for this week are close to the eight-week average, whereas
+Apr 2–8, the week held out by the seed used earlier (123), gives the weakest results, with
+over-correction for all three loggers.
 
 ## 2. Logger Temperature Statistics (Full Dataset)
 
@@ -34,23 +35,26 @@ performance there.
 
 ![Valley residual histograms](residual_histogram_valley.png)
 
-Each panel overlays three distributions of `measured − predicted` on the test set: NicheMapR
-(before correction, red), RF (green), and LSTM (blue). A distribution centred at zero with narrow
-spread means the model has no bias and small errors. The Sun NicheMapR histogram is strongly
-right-skewed (positive mean ≈ +5.6 °C): NicheMapR consistently under-predicts daytime sun-surface
-temperatures. After correction, both RF and LSTM distributions collapse toward zero. Shade shows a
-positive NicheMapR bias (+7.8 °C), similarly eliminated by both models. Air is nearly centred
-before correction (mean ≈ +0.9 °C); both models tighten the spread further.
+The figure is a grid with one column per logger (Air, Sun, Shade) and one row per model:
+NicheMapR before correction (red), RF (green), and LSTM (blue). Each panel shows the distribution
+of `measured − predicted` on the held-out test week. A distribution centred at zero with narrow
+spread means the model has no bias and small errors. Before correction, NicheMapR under-predicts
+on average by 6.0 °C in Sun, 9.6 °C in Shade, and 1.2 °C in Air, and the errors are widely
+spread, especially in Sun. After correction the distributions are much narrower and close to zero
+for Air (mean error +0.2 °C for RF, +0.3 °C for LSTM) and Sun (+1.2 °C and +0.9 °C). In Shade
+both models still under-predict slightly (+1.3 °C and +1.2 °C).
 
-## 4. Example Predictions (120 Hours)
+## 4. Example Predictions (96 Hours)
 
 ![Valley predictions example](prediction_examples_valley.png)
+
+The panels show the first 96 hours of the held-out test week (May 14–18).
 
 ## 5. Daily Min / Max Errors (Test Set)
 
 Two tables, one per error metric. Each cell is **average ± SD across test days**.
 RMSE measures magnitude; ME (signed) reveals directional bias — positive = model over-predicts,
-negative = model under-predicts. Re-run `run_scenario_1.R` to populate exact values.
+negative = model under-predicts.
 
 **RMSE (°C) — avg ± SD across days**
 
@@ -58,13 +62,13 @@ negative = model under-predicts. Re-run `run_scenario_1.R` to populate exact val
 | --- | --- | --- | --- |
 | Air | Baseline | 0.71 ± 0.19 | 3.43 ± 1.10 |
 | Air | RF | 0.60 ± 0.40 | 1.72 ± 1.37 |
-| Air | LSTM | 0.55 ± 0.29 | 1.53 ± 1.10 |
+| Air | LSTM | 0.54 ± 0.30 | 1.80 ± 1.39 |
 | Shade | Baseline | 6.25 ± 1.09 | 19.35 ± 3.34 |
 | Shade | RF | 1.08 ± 0.55 | 4.42 ± 2.17 |
-| Shade | LSTM | 0.81 ± 0.46 | 4.83 ± 2.09 |
+| Shade | LSTM | 0.82 ± 0.45 | 5.05 ± 2.07 |
 | Sun | Baseline | 4.58 ± 1.97 | 14.59 ± 7.84 |
 | Sun | RF | 1.56 ± 0.81 | 1.97 ± 1.39 |
-| Sun | LSTM | 1.38 ± 0.80 | 3.02 ± 1.93 |
+| Sun | LSTM | 1.47 ± 0.88 | 2.54 ± 1.57 |
 
 **ME (°C) — avg ± SD across days** (positive = model over-predicts, negative = under-predicts)
 
@@ -72,91 +76,133 @@ negative = model under-predicts. Re-run `run_scenario_1.R` to populate exact val
 | --- | --- | --- | --- |
 | Air | Baseline | −0.28 ± 0.70 | −3.27 ± 1.10 |
 | Air | RF | −0.14 ± 0.63 | −1.14 ± 1.39 |
-| Air | LSTM | −0.06 ± 0.59 | −0.99 ± 1.26 |
+| Air | LSTM | +0.15 ± 0.56 | −1.21 ± 1.44 |
 | Shade | Baseline | −6.17 ± 1.09 | −19.10 ± 3.34 |
 | Shade | RF | −0.96 ± 0.55 | −3.42 ± 3.02 |
-| Shade | LSTM | −0.55 ± 0.64 | −4.42 ± 2.09 |
+| Shade | LSTM | −0.56 ± 0.64 | −4.68 ± 2.07 |
 | Sun | Baseline | −4.20 ± 1.97 | −5.11 ± 14.76 |
 | Sun | RF | +0.51 ± 1.59 | −0.81 ± 1.94 |
-| Sun | LSTM | +0.16 ± 1.48 | −0.80 ± 3.15 |
+| Sun | LSTM | +0.38 ± 1.54 | −1.24 ± 2.39 |
 
-The baseline ME is strongly negative for all microhabitats (NicheMapR under-predicts).
-Both models nearly eliminate this bias — RF and LSTM daily min ME is within ±0.5 °C for
-Sun, Shade, and Air. RF achieves particularly low RMSE for daily mean temperatures
-(0.09 °C for Air, 0.47 °C for Shade). The large baseline daily-max SD for Sun (±14.76 °C)
-reflects NicheMapR's highly variable performance on extreme daytime peaks.
+The baseline ME is negative for all three microhabitats (NicheMapR under-predicts), most
+strongly in Shade (daily max ME −19.10 °C). Both models remove most of this bias: after
+correction the daily min ME is within ±1 °C for Sun, Shade, and Air. The daily max ME is small
+for Air and Sun (−0.8 to −1.2 °C) but remains larger in Shade (RF −3.42 °C, LSTM −4.68 °C),
+where both models still under-predict the hottest hours. The large baseline daily-max SD for
+Sun (±14.76 °C) reflects NicheMapR's highly variable performance on extreme daytime peaks.
 
 ## 6. Performance on Held-Out Test Data (Full Training Set)
 
 
 | Microhabitat | Baseline NicheMapR RMSE (°C) | RF Test RMSE (°C) | RF Imp (%) | LSTM (2h) Test RMSE (°C) | LSTM (2h) Imp (%) |
 | --- | --- | --- | --- | --- | --- |
-| Sun   |  9.140 |  3.855 | 57.8% |  3.442 | 62.3% |
-| Shade | 10.538 |  2.055 | 80.5% |  1.813 | 82.8% |
-| Air   |  2.076 |  1.177 | 43.3% |  1.207 | 41.9% |
-| **Average** | ** 7.251** | ** 2.362** | **60.5%** | ** 2.154** | **62.3%** |
+| Sun   |  9.140 |  3.855 | 57.8% |  3.490 | 61.8% |
+| Shade | 10.538 |  2.055 | 80.5% |  1.874 | 82.2% |
+| Air   |  2.076 |  1.177 | 43.3% |  1.245 | 40.0% |
+| **Average** | ** 7.251** | ** 2.362** | **60.5%** | ** 2.203** | **61.3%** |
 
 ## 7. Sensitivity to Test Block Selection
 
-The signed mean error (ME) after correction was investigated across 10 different random seeds
-(each assigns a different 7-day block to the test set). Because the dataset spans only ~7 weeks,
-different test blocks can land on periods with atypically high or low NicheMapR bias, causing the
-correction model — trained on the remaining weeks — to over- or under-correct.
+The record spans eight weeks, and the main results (Sections 3–6) hold out one of them
+(May 14–20). To show how much the results depend on that choice, the example was run eight
+times, each time with a split seed that holds out a different week, so that every week is the
+test week once. Each run trains new RF and LSTM models on the remaining weeks, exactly as
+`run_scenario_1.R` does. The row in bold is the main run, the one reported in Sections 3 to 6.
 
-Results show ME clusters by **which calendar block is held out**, not by seed value:
+To reproduce a row, set `SPLIT_SEED` in `examples_utility_functions.R` to the seed listed and
+run `run_scenario_1.R` followed by `scenario_1_stats.R`.
 
-| Test dates    | Base ME test (°C) | RF ME (°C) | LSTM ME (°C) |
-| ---           | ---               | ---        | ---          |
-| **Sun**       |                   |            |              |
-| Apr 2–8       | +6.31 | −1.85 | −2.49 to −3.26 |
-| Apr 23–29     | +4.55 | +0.04 | −0.45 |
-| Apr 30–May 6  | +9.05 | +0.94 | +0.37 |
-| May 14–20     | +6.00 | +0.34 | −0.25 to −0.84 |
-| May 21–27     | +1.12 | −0.18 | −1.89 to −3.11 |
-| **Shade**     |                   |            |              |
-| Apr 2–8       | +4.96 | −2.51 | −2.65 to −2.68 |
-| Apr 23–29     | +7.12 | −0.24 | −0.38 |
-| Apr 30–May 6  | +7.99 | +0.10 | −0.39 |
-| May 14–20     | +9.61 | +0.43 | +0.16 to +0.26 |
-| May 21–27     | +9.02 | −0.06 | −0.16 to −0.90 |
-| **Air**       |                   |            |              |
-| Apr 2–8       | +0.13 | −0.85 | −0.90 to −0.92 |
-| Apr 23–29     | +1.16 | −0.04 | −0.33 |
-| Apr 30–May 6  | +1.09 | +0.05 | +0.16 |
-| May 14–20     | +1.25 | +0.02 | +0.01 to +0.04 |
-| May 21–27     | +1.47 | +0.03 | −0.09 to −0.20 |
+All values are in °C. Mean error is `measured − predicted`, averaged over the test week: a
+positive value means the prediction is too cold, a negative value that it is too warm (for a
+corrected prediction, over-correction). This is the sign used in the histograms of Section 3;
+the ME tables in Section 5 use the opposite sign. The last week (May 21–27) has six days of data.
+
+| Test week (split seed) | NicheMapR RMSE | RF RMSE | LSTM RMSE | NicheMapR mean error, test week | NicheMapR mean error, training weeks | RF mean error | LSTM mean error |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Sun** | | | | | | | |
+| Apr 2–8 (123) | 8.17 | 3.53 | 3.46 | +6.31 | +4.93 | −1.89 | −1.95 |
+| Apr 9–15 (9) | 9.91 | 3.16 | 4.06 | +8.08 | +5.10 | −1.19 | −0.92 |
+| Apr 16–22 (2) | 8.68 | 3.02 | 3.57 | +5.97 | +5.16 | +0.02 | +0.82 |
+| Apr 23–29 (11) | 8.95 | 4.26 | 3.32 | +4.55 | +5.76 | −0.35 | +0.26 |
+| Apr 30–May 6 (1) | 12.04 | 4.40 | 4.19 | +9.05 | +4.99 | +1.70 | +1.39 |
+| May 7–13 (34) | 7.52 | 4.02 | 2.90 | +3.34 | +5.97 | +0.42 | −0.40 |
+| **May 14–20 (42)** | **9.14** | **3.86** | **3.49** | **+6.00** | **+5.52** | **+1.17** | **+0.88** |
+| May 21–27 (3) | 5.64 | 2.98 | 3.53 | +1.12 | +6.16 | −1.63 | −1.69 |
+| **Shade** | | | | | | | |
+| Apr 2–8 (123) | 5.53 | 2.85 | 2.72 | +4.96 | +8.22 | −2.49 | −2.33 |
+| Apr 9–15 (9) | 6.35 | 1.80 | 2.13 | +5.84 | +8.59 | −1.26 | −0.88 |
+| Apr 16–22 (2) | 9.07 | 1.11 | 1.16 | +8.21 | +8.04 | +0.14 | +0.05 |
+| Apr 23–29 (11) | 7.79 | 1.60 | 1.32 | +7.12 | +7.82 | −0.15 | +0.07 |
+| Apr 30–May 6 (1) | 8.67 | 1.70 | 1.81 | +7.99 | +7.43 | +0.79 | +0.72 |
+| May 7–13 (34) | 10.62 | 1.33 | 1.25 | +9.74 | +7.37 | +0.59 | +0.61 |
+| **May 14–20 (42)** | **10.54** | **2.06** | **1.87** | **+9.61** | **+7.39** | **+1.30** | **+1.24** |
+| May 21–27 (3) | 10.08 | 1.56 | 2.80 | +9.02 | +8.07 | −0.18 | −0.13 |
+| **Air** | | | | | | | |
+| Apr 2–8 (123) | 1.79 | 1.47 | 1.47 | +0.13 | +1.05 | −0.85 | −1.02 |
+| Apr 9–15 (9) | 1.76 | 1.37 | 1.28 | +0.42 | +1.17 | −0.68 | −0.27 |
+| Apr 16–22 (2) | 2.40 | 1.46 | 1.60 | +0.83 | +1.05 | +0.21 | +0.45 |
+| Apr 23–29 (11) | 2.04 | 1.06 | 1.09 | +1.16 | +0.93 | −0.04 | −0.10 |
+| Apr 30–May 6 (1) | 2.02 | 1.11 | 1.24 | +1.09 | +0.86 | +0.28 | +0.39 |
+| May 7–13 (34) | 2.31 | 1.37 | 1.36 | +1.30 | +0.90 | +0.51 | +0.64 |
+| **May 14–20 (42)** | **2.08** | **1.18** | **1.25** | **+1.25** | **+0.91** | **+0.18** | **+0.27** |
+| May 21–27 (3) | 2.38 | 1.20 | 1.30 | +1.47 | +1.00 | +0.01 | −0.09 |
+
+Average of the three loggers:
+
+| Test week (split seed) | NicheMapR RMSE | RF RMSE | RF improvement | LSTM RMSE | LSTM improvement |
+| --- | --- | --- | --- | --- | --- |
+| Apr 2–8 (123) | 5.16 | 2.62 | 41.0% | 2.55 | 42.1% |
+| Apr 9–15 (9) | 6.01 | 2.11 | 54.1% | 2.49 | 50.8% |
+| Apr 16–22 (2) | 6.72 | 1.86 | 64.1% | 2.11 | 59.9% |
+| Apr 23–29 (11) | 6.26 | 2.31 | 60.0% | 1.91 | 64.1% |
+| Apr 30–May 6 (1) | 7.58 | 2.40 | 63.0% | 2.41 | 61.0% |
+| May 7–13 (34) | 6.82 | 2.24 | 58.3% | 1.84 | 63.6% |
+| **May 14–20 (42)** | **7.25** | **2.36** | **60.5%** | **2.20** | **61.3%** |
+| May 21–27 (3) | 6.03 | 1.92 | 60.4% | 2.54 | 51.7% |
+| Mean of the eight weeks | 6.48 | 2.23 | 57.7% | 2.26 | 56.8% |
 
 **Key findings:**
 
-- The over-correction visible in the default run (Apr 2–8 test block) is specific to that
-  calendar period. In **Shade**, training average NicheMapR bias is ~+8.2 °C but the Apr 2–8
-  block only had +4.96 °C — so the model over-corrects by ~3 °C. In **Sun**, the Apr 2–8 block
-  has bias (+6.31 °C) consistent with training (+4.93 °C) but the model still over-corrects,
-  suggesting high within-block variance drives the error there.
-- When the May 14–20 block is held out (Shade), the test bias (+9.61 °C) exceeds the training
-  mean (+7.39 °C), and the model **under-corrects** slightly (RF ME = +0.43 °C). The direction
-  of the residual error tracks the train–test bias mismatch.
-- **Air** is nearly always near-zero ME regardless of block — NicheMapR's air temperature bias
-  is small and consistent across the season, so there is little block-to-block mismatch.
-- The apparent over-correction in the default run is therefore **not a systematic model flaw**
-  but a consequence of evaluating on a single 7-day test block from a ~7-week dataset.
-  Cross-validation over all blocks would give a more reliable estimate of mean ME.
+- **The week used for the main results is typical.** Its average RMSE (RF 2.36 °C, LSTM
+  2.20 °C) is close to the mean of the eight weeks (2.23 and 2.26 °C). Its improvement (60.5%
+  and 61.3%) is a few points above the eight-week mean (57.7% and 56.8%).
+- **The results do depend on the week.** Averaged over the three loggers, the corrected RMSE
+  ranges from 1.86 to 2.62 °C for RF and from 1.84 to 2.55 °C for LSTM, and the improvement from
+  41% to 64%.
+- **Neither model is consistently better.** LSTM has the lower RMSE in 12 of the 24
+  logger-by-week combinations.
+- **There is no systematic over- or under-correction.** Averaged over the eight weeks, the mean
+  error after correction is within 0.25 °C of zero for every logger and both models; in any
+  single week it lies between −2.5 and +1.7 °C.
+- **The sign of the remaining error follows the difference in NicheMapR bias between the test
+  week and the training weeks.** In Shade, for example, the bias of Apr 2–8 (+4.96 °C) is much
+  smaller than that of its training weeks (+8.22 °C), and both models over-correct (mean error
+  −2.49 and −2.33 °C). The bias of May 14–20 (+9.61 °C) is larger than that of its training weeks
+  (+7.39 °C), and both models under-correct (+1.30 and +1.24 °C). Across the eight weeks this
+  relation is strong for Shade and Air (correlation 0.7 to 0.9) and weak for Sun (0.3 to 0.4).
+- **Apr 2–8 gives the weakest results** (41–42% improvement), with over-correction for all three
+  loggers. This is the week held out by a split seed of 123, which an earlier version of this
+  example used.
+- A single 7-day test block from an 8-week record therefore gives an estimate that depends on
+  the week. The mean of the eight weeks above is a more stable summary.
 
 ## 8. Key Takeaway
 
-RF substantially outperforms LSTM across all three microhabitats on the May 14–20 test block.
-RF achieves >79% improvement in all microhabitats and >85% on average. The Shade microhabitat
-shows the largest correction (91.2% RF improvement) driven by NicheMapR's very large cold bias
-on that test week (baseline RMSE 10.5 °C). Both models produce near-zero mean errors on this
-test block, confirming that the over-correction seen with the original seed (Apr 2–8 test block)
-was a block-selection artefact rather than a systematic model flaw (see Section 6).
+On the held-out week (May 14–20) both models reduce the NicheMapR error substantially: RF by
+60.5% on average (7.25 → 2.36 °C RMSE) and LSTM by 61.3% (2.20 °C). The reduction is largest in
+Shade (RF 80.5%, LSTM 82.2%), driven by NicheMapR's very large cold bias on that test week
+(baseline RMSE 10.5 °C), intermediate in Sun (57.8% and 61.8%), and smallest in Air (43.3% and
+40.0%), where the baseline error is already small (2.1 °C). The two models perform similarly:
+LSTM is slightly better in Sun and Shade, RF in Air. Section 7 shows how the results change
+when a different week is held out: the errors for May 14–20 are close to the average of the eight
+possible test weeks, and the over-correction seen with the original seed (Apr 2–8 test block)
+reflects that week rather than a systematic model flaw.
 To find the minimum number of training days needed, use `find_min_training_days()` in `examples_utility_functions.R`.
 
 ---
 
-> **Note on reproducibility:** Results use SEED = 42, which assigns May 14–20 as the test block.
-> This seed was chosen because it produces a test block whose NicheMapR bias closely matches the
-> training data, giving representative correction results. LSTM weights are also randomly
-> initialised, so re-running on a different machine may produce slightly different LSTM numbers.
-> The direction of the results (which model performs better, approximate improvement %) is stable.
-> See Section 6 for a full analysis of how results vary across different test block assignments.
+> **Note on reproducibility:** Results use split seed 42 (`SPLIT_SEED`), which assigns May 14–20
+> as the test block. Section 7 gives the results for every possible test week; the errors for
+> May 14–20 are close to the eight-week average. All random seeds are fixed, so re-running the
+> scripts on the same setup reproduces these numbers exactly; on a different machine or
+> TensorFlow version the LSTM numbers may differ slightly.

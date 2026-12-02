@@ -13,8 +13,7 @@ get_example_data(
 }
 \arguments{
 \item{filename}{Character. Name of the dataset file (e.g. \code{"Harod_dataset.csv"},
-\code{"Beach_data_preprocessed.csv"}, \code{"desert_data_preprocessed.csv"},
-\code{"beach_splits.csv"}, \code{"desert_splits.csv"}).}
+\code{"Beach_data_preprocessed.csv"}, \code{"desert_data_preprocessed.csv"}).}
 
 \item{dest_dir}{Character. Directory where downloaded files should be cached.
 Defaults to \code{tools::R_user_dir("microclCorr", "data")}.}

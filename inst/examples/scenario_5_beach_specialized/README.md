@@ -4,8 +4,8 @@ Separate models are trained per coastal location (Ashkelon, Range 24, Rosh HaNik
 and tested on the logger sites within each location.
 
 **Comparisons:**
-- Scenario 2 (single logger, Ashkelon 15 m): RF RMSE = 3.06 °C, 62.6%, ~1,405 train rows.
-- Scenario 4 (pooled, all 7 loggers): RF avg RMSE = 0.875 °C, 89.7%, 13,988 train rows.
+- Scenario 2 (single logger, Ashkelon 15 m): RF RMSE = 1.46 °C, 87.8%, 1,528 train rows.
+- Scenario 4 (pooled, all 7 loggers): RF avg RMSE = 2.00 °C, 78.5%, 10,227 train rows.
 
 ## Prerequisites
 
@@ -26,23 +26,33 @@ setup_tensorflow()
 Once TensorFlow is configured, run the scenario:
 
 ```r
+# 1. Run the ML pipeline (trains models, evaluates correction, saves results)
 source(system.file("examples", "scenario_5_beach_specialized", "run_scenario_5.R", package = "microclCorr"))
+
+# 2. (Optional) Generate diagnostic figures (requires ggplot2, gridExtra, ggpubr, cowplot)
+source(system.file("examples", "scenario_5_beach_specialized", "plot_scenario_5.R", package = "microclCorr"))
 ```
+
+The figures are saved next to the `results/` folder that step 1 creates, so run both steps from the same working directory.
 
 ## Input
 
 | File | Description |
 |------|-------------|
 | `Beach_data_preprocessed.csv` | Pre-aligned logger + NicheMapR data for all beach sites |
-| `beach_splits.csv` | Pre-defined train/validation/test block indices shared across scenarios 4 and 5 |
+
+The data are split inside the script with `stratified_split_train_val_test()`: whole 7-day
+blocks are held out, drawn separately for each beach location (`stratify_col = "location"`), so
+all loggers at a location share the same test weeks. Scenarios 4, 5 and 8 use the same call and
+seed, so all three are tested on the same rows.
 
 ## Sample sizes per location
 
 | Location | Train rows | Validation rows |
 |----------|------------|-----------------|
-| Ashkelon | 4,631 | 1,343 |
-| Range_24 | 4,464 | 1,308 |
-| Rosh_HaNikra | 4,893 | 1,559 |
+| Ashkelon | 3,865 | 415 |
+| Range_24 | 3,120 | 336 |
+| Rosh_HaNikra | 3,242 | 652 |
 
 ## Outputs
 
@@ -53,6 +63,7 @@ source(system.file("examples", "scenario_5_beach_specialized", "run_scenario_5.R
 
 ## Key result
 
-RF avg ~0.84 °C (~90% improvement) — matches the fully pooled model (Scenario 4, 0.875 °C)
-while using only ~1/3 of the training data. Substantially outperforms the single-logger
-baseline (Scenario 2, 3.06 °C) but uses ~3× more data per location.
+RF avg 2.17 °C (76.6% improvement) and LSTM 1.96 °C (79.0%) — within about 0.2 °C of the fully
+pooled model (Scenario 4, 2.00 °C RF and 1.80 °C LSTM) while using only ~1/3 of the training data.
+The single-logger baseline (Scenario 2, 1.46 °C) is tested on different held-out weeks, so it is
+not directly comparable.

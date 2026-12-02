@@ -77,7 +77,7 @@ Retrieves the local path to an example dataset. If the dataset exists locally in
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `filename` | character | — | Dataset filename (e.g. `"Harod_dataset.csv"`, `"Beach_data_preprocessed.csv"`, `"desert_data_preprocessed.csv"`, `"beach_splits.csv"`, `"desert_splits.csv"`) |
+| `filename` | character | — | Dataset filename (e.g. `"Harod_dataset.csv"`, `"Beach_data_preprocessed.csv"`, `"desert_data_preprocessed.csv"`) |
 | `dest_dir` | character | `NULL` | Directory where downloaded files are cached. Defaults to `tools::R_user_dir("microclCorr", "data")` |
 | `base_url` | character | `"https://anonymous.4open.science/r/microcl_ml_corr-3E14/inst/extdata/"` | Base URL for on-demand downloads |
 | `force` | logical | `FALSE` | Force re-download even if the file exists |

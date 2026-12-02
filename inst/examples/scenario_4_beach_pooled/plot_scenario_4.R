@@ -6,26 +6,43 @@ library(ggpubr)
 library(gridExtra)
 library(cowplot)
 
-if (!exists("SEED")) SEED <- 123
-if (!exists("load_prepared_csv_data")) {
-  root_dir <- if (file.exists("examples_utility_functions.R")) "." else ".."
-  source(file.path(root_dir, "examples_utility_functions.R"))
+# Load the package and the shared helper functions. The helper file is looked
+# for in the working directory, its parent, inst/examples, and the installed
+# package, so this script can be sourced from the package root, from
+# inst/examples, from this scenario's folder, or from any project folder.
+library(microclCorr)
+if (!exists("find_scenario_dir")) {
+  helpers_candidates <- c(
+    "examples_utility_functions.R",
+    file.path("..", "examples_utility_functions.R"),
+    file.path("inst", "examples", "examples_utility_functions.R"),
+    system.file("examples", "examples_utility_functions.R", package = "microclCorr")
+  )
+  helpers_file <- helpers_candidates[nzchar(helpers_candidates) & file.exists(helpers_candidates)][1]
+  if (is.na(helpers_file)) {
+    stop("Could not locate examples_utility_functions.R.", call. = FALSE)
+  }
+  source(helpers_file)
   library(keras3)
   library(reticulate)
-  library(microclCorr)
 }
 
 cat("\n=== Scenario 4: Beach Pooled ===\n")
-SCENARIO_DIR <- if (dir.exists("scenario_4_beach_pooled")) "scenario_4_beach_pooled" else "."
+# Folder that holds results/ (written by run_scenario_4.R); figures are saved there too.
+SCENARIO_DIR <- find_scenario_dir("scenario_4_beach_pooled")
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 
 DATA_PATH_B   <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH_B <- get_example_data("beach_splits.csv")
 SITE_COL_B    <- "time_series_site"
 
 data_b <- load_prepared_csv_data(DATA_PATH_B, is_continuous_microhabitat = FALSE, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
 if ("microhabitat_sun" %in% names(data_b)) data_b$microhabitat_sun <- NULL
-splits_b      <- load_splits_from_csv(data_b, SPLITS_PATH_B, SITE_COL_B)
+splits_b      <- stratified_split_train_val_test(data_b,
+                                                 train_pct    = 0.75,
+                                                 val_pct      = 0.125,
+                                                 stratify_col = "location",
+                                                 block_days   = 7,
+                                                 seed         = SPLIT_SEED)
 rf_bundle_b   <- load_correction_model(file.path(RESULTS_DIR, "rf_pooled_model.rds"))
 lstm_bundle_b <- load_correction_model(file.path(RESULTS_DIR, "lstm_pooled_model.rds"))
 
@@ -82,12 +99,15 @@ for (site in sites_b) {
   let_val <- site_letters_s4[site]
   if (is.na(let_val)) let_val <- NULL
 
-  temp_panels[[site]]    <- make_pred_plot(head(site_df, 96), site, show_legend = TRUE, panel_letter = let_val)
-  excerpt_panels[[site]] <- make_pred_plot(head(site_df, 96), site, show_legend = TRUE, panel_letter = let_val)
+  # panel title: "Range_24 25 m" is shown as "Range 24, 25 m"
+  site_title <- sub(" (\\d+) m$", ", \\1 m", gsub("_", " ", site))
+
+  temp_panels[[site]]    <- make_pred_plot(head(site_df, 96), site_title, show_legend = TRUE, panel_letter = let_val)
+  excerpt_panels[[site]] <- make_pred_plot(head(site_df, 96), site_title, show_legend = TRUE, panel_letter = let_val)
   daily_ext[[site]]      <- compute_daily_stats(site_df)
 
   xlim_site <- range(c(site_df$measured - site_df$base, site_df$measured - site_df$rf, site_df$measured - site_df$lstm), na.rm = TRUE)
-  hist_panels[[site]] <- make_residual_hist(site_df, site, xlim = xlim_site, show_strip = TRUE, show_legend = TRUE, strip_text_size = 11)
+  hist_panels[[site]] <- make_residual_hist(site_df, site_title, xlim = xlim_site, show_strip = TRUE, show_legend = TRUE, strip_text_size = 11)
 }
 
 grid_temp <- list(
@@ -104,7 +124,7 @@ grid_excerpt <- list(
 
 ggsave(file.path(SCENARIO_DIR, "prediction_examples_beach_pooled.png"),
        ggpubr::ggarrange(plotlist = unname(grid_excerpt), ncol = 3, nrow = 3, common.legend = TRUE, legend = "bottom"),
-       width = 15, height = 12, dpi = 300)
+       width = 15, height = 12, dpi = 300, bg = "white")
 
 grid_hist <- list(
   hist_panels[["Range_24 25 m"]], hist_panels[["Rosh_HaNikra 15 m"]], hist_panels[["Ashkelon 10 m"]],
@@ -114,7 +134,7 @@ grid_hist <- list(
 
 ggsave(file.path(SCENARIO_DIR, "residual_histogram_beach_pooled.png"),
        ggpubr::ggarrange(plotlist = unname(grid_hist), ncol = 3, nrow = 3, common.legend = TRUE, legend = "bottom"),
-       width = 15, height = 15, dpi = 300)
+       width = 15, height = 15, dpi = 300, bg = "white")
 
 stats_df <- do.call(rbind, stats_list)
 write.csv(stats_df, file.path(RESULTS_DIR, "logger_temp_stats.csv"), row.names = FALSE)

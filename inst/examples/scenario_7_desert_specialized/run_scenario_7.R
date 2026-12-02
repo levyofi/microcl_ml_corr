@@ -37,7 +37,6 @@ SEED        <- 42
 SITE_COL    <- "site_id"
 
 DATA_PATH   <- get_example_data("desert_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("desert_splits.csv")
 RESULTS_DIR <- file.path("inst", "examples", "scenario_7_desert_specialized", "results")
 dir.create(RESULTS_DIR, showWarnings = FALSE, recursive = TRUE)
 
@@ -48,9 +47,26 @@ data <- load_prepared_csv_data(DATA_PATH,
                                datetime_format = "%Y-%m-%d %H:%M:%S",
                                includes_index  = TRUE)
 
+# Every row must carry one of the two region names; a row with any other label
+# would be left out of both regional models below.
+other_labels <- setdiff(unique(data$Location), c("Mishmar", "Tzeelim"))
+if (length(other_labels) > 0) {
+  stop("Unexpected region labels in the desert data: ",
+       paste(other_labels, collapse = ", "),
+       ". An older downloaded copy of the data file had two misspelled labels; ",
+       "fetch the current file with ",
+       "get_example_data(\"desert_data_preprocessed.csv\", force = TRUE).")
+}
+
 # ── Step 2: Split into train / validation / test ───────────────────────────────
-# Use the SAME pre-defined blocks as Scenario 6 for a fair comparison.
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+# Use the SAME split call and SPLIT_SEED as Scenario 6 (7-day blocks drawn per
+# deployment season, shared by all loggers) for a fair comparison.
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "Season",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 
 # ── Step 3: Select predictor columns ──────────────────────────────────────────
 feature_cols <- get_feature_columns(splits$train)
@@ -68,8 +84,11 @@ for (region in c("Mishmar", "Tzeelim")) {
   cat(sprintf("Train: %d | Validation: %d | Test: %d rows\n",
               nrow(train_reg), nrow(val_reg), nrow(test_reg)))
 
-  # Step 4: Train a Random Forest on this region's data only
-  rf_model <- train_rf(train_reg[, feature_cols], train_reg$residual, seed = SEED)
+  # Step 4: Train a Random Forest on this region's data only. The model
+  # settings are chosen on this region's validation weeks.
+  rf_model <- train_rf(train_reg[, feature_cols], train_reg$residual,
+                       val_X = val_reg[, feature_cols], val_y = val_reg$residual,
+                       seed  = SEED)
 
   # Step 5: Train an LSTM on this region's data only
   scaled    <- lstm_scaling(train_reg, val_reg, test_reg)

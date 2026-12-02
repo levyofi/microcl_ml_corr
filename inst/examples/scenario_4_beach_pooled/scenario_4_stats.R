@@ -14,13 +14,17 @@ source(file.path(pkg_base, "examples_utility_functions.R"))
 SCENARIO_DIR <- "."
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 DATA_PATH   <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("beach_splits.csv")
 SITE_COL    <- "time_series_site"
 
 data <- load_prepared_csv_data(DATA_PATH, is_continuous_microhabitat = FALSE, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
 if ("microhabitat_sun" %in% names(data)) data$microhabitat_sun <- NULL
 
-splits       <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+splits       <- stratified_split_train_val_test(data,
+                                                train_pct    = 0.75,
+                                                val_pct      = 0.125,
+                                                stratify_col = "location",
+                                                block_days   = 7,
+                                                seed         = SPLIT_SEED)
 feature_cols <- get_feature_columns(splits$train)
 scaled       <- lstm_scaling(splits$train, splits$val, splits$test)
 lstm_2h      <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test, window_size = 2, ts_names_col = SITE_COL)

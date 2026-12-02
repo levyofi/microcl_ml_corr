@@ -4,27 +4,28 @@ Location-specific models are trained on each of the two desert regions (Mishmar,
 tested on local sensor sites, aggregated by microhabitat type.
 
 **Comparison baselines:**
-- Scenario 3 (single loggers): RF RMSE = 1.884 °C, 73.9% improvement, ~448–1,570 train rows per logger.
-- Scenario 6 (pooled, all 48 loggers): RF avg ~1.04 °C, ~87.6% improvement, 118,753 train rows.
+- Scenario 3 (single loggers): RF RMSE = 1.926 °C, 74.2% improvement, 262 and 1,757 train rows for its two loggers.
+- Scenario 6 (pooled, all 48 loggers): RF avg 2.09 °C, 73.9% improvement, 88,581 train rows.
 
 ## 1. Training Sample Sizes per Region
 
 | Region | Train rows | Validation rows | Test rows |
 | --- | --- | --- | --- |
-| Mishmar | 60,905 | 12,112 | 17,583 |
-| Tzeelim | 56,668 | 10,528 | 15,903 |
+| Mishmar | 46,303 | 6,806 | 10,992 |
+| Tzeelim | 42,278 | 6,254 | 9,984 |
 
-## 2. Residual Distributions — Before and After Correction (RF)
+## 2. Residual Distributions — Before and After Correction
 
 ![Desert specialized residual histogram](residual_histogram_desert_specialized.png)
 
-Each panel overlays two distributions of `measured − predicted` for a representative subset of
-sites: NicheMapR (before correction, red) and RF (green). No LSTM model was saved for this
-scenario. The NicheMapR distribution is identical to Scenario 6 (same test data) — strong positive
-mean bias (~+6.5 °C) with an approximately symmetric shape. After correction with the
-region-specific RF model, each site's distribution collapses to near zero.
+For each of a representative subset of sites, three stacked panels show the distribution of
+`measured − predicted` on the held-out test weeks: NicheMapR before correction (red), RF (green)
+and LSTM (blue). The NicheMapR distribution
+is the same as in Scenario 6 (same test data) — strong positive mean bias (~+7.7 °C) with an
+approximately symmetric shape. After correction with the region-specific models, each site's
+distribution is centred near zero, with most errors within a few degrees.
 
-## 3. Example Predictions (120 Hours)
+## 3. Example Predictions (96 Hours)
 
 ![Desert specialized prediction examples](prediction_examples_desert_specialized.png)
 
@@ -32,52 +33,51 @@ region-specific RF model, each site's distribution collapses to near zero.
 
 Two tables, one per error metric. Each cell is **average ± SD across test days**, then averaged
 across the 48 sites. RF and LSTM.
-Re-run `generate_plots.R` to populate exact values.
 
 **RMSE (°C) — avg ± SD across days**
 
 | Model | Daily Min | Daily Max |
 | --- | --- | --- |
-| Baseline | 7.52 ± 1.45 | 9.58 ± 3.17 |
-| RF | 1.02 ± 0.59 | 2.77 ± 1.15 |
-| LSTM | 1.18 ± 0.66 | 2.96 ± 1.33 |
+| Baseline | 7.28 ± 1.28 | 9.13 ± 2.23 |
+| RF | 1.25 ± 0.70 | 3.09 ± 1.33 |
+| LSTM | 1.16 ± 0.64 | 3.12 ± 1.29 |
 
 **ME (°C) — avg ± SD across days**
 
 | Model | Daily Min | Daily Max |
 | --- | --- | --- |
-| Baseline | −7.39 ± 1.45 | −8.84 ± 3.20 |
-| RF | −0.05 ± 0.80 | −1.01 ± 1.38 |
-| LSTM | −0.36 ± 0.90 | −1.00 ± 1.64 |
+| Baseline | −7.16 ± 1.28 | −8.83 ± 2.23 |
+| RF | +0.13 ± 0.94 | −1.03 ± 1.69 |
+| LSTM | +0.25 ± 0.90 | −1.34 ± 1.60 |
 
-Expected to be nearly identical to the pooled model (Scenario 6), confirming that region-specific
-training provides negligible improvement over the fully pooled model.
+Nearly identical to the pooled model (Scenario 6: RF daily-min 1.26 °C and daily-max 3.09 °C),
+confirming that region-specific training provides negligible improvement over the fully pooled model.
 
 ## 5. Per-Region & Microhabitat Summary
 
 
 | Location | Microhabitat | Model | Avg Base RMSE (°C) | Avg Corrected Test RMSE (°C) | Avg Test Improvement (%) |
 | --- | --- | --- | --- | --- | --- |
-| **Overall (n=48)** | **All** | **RF** | ** 8.395** | ** 1.803** | **78.4%** |
-| **Overall (n=48)** | **All** | **LSTM_2h** | ** 8.395** | ** 1.962** | **76.7%** |
-| **Mishmar (n=24)** | **All** | **RF** | ** 8.778** | ** 1.443** | **83.6%** |
-| **Mishmar (n=24)** | **All** | **LSTM_2h** | ** 8.778** | ** 1.796** | **79.6%** |
-| Mishmar | Bush | RF |  8.793 |  1.389 | 84.3% |
-| Mishmar | Bush | LSTM_2h |  8.793 |  1.780 | 79.9% |
-| Mishmar | Rock | RF |  8.764 |  1.497 | 82.8% |
-| Mishmar | Rock | LSTM_2h |  8.764 |  1.811 | 79.4% |
-| **Tzeelim (n=24)** | **All** | **RF** | ** 8.012** | ** 2.163** | **73.3%** |
-| **Tzeelim (n=24)** | **All** | **LSTM_2h** | ** 8.012** | ** 2.127** | **73.7%** |
-| Tzeelim | Bush | RF |  8.290 |  2.170 | 74.6% |
-| Tzeelim | Bush | LSTM_2h |  8.290 |  2.032 | 76.1% |
-| Tzeelim | Rock | RF |  7.733 |  2.156 | 72.0% |
-| Tzeelim | Rock | LSTM_2h |  7.733 |  2.223 | 71.2% |
+| **Overall (n=48)** | **All** | **RF** | ** 8.068** | ** 2.090** | **73.9%** |
+| **Overall (n=48)** | **All** | **LSTM_2h** | ** 8.068** | ** 2.022** | **74.8%** |
+| **Mishmar (n=24)** | **All** | **RF** | ** 8.429** | ** 1.839** | **78.1%** |
+| **Mishmar (n=24)** | **All** | **LSTM_2h** | ** 8.429** | ** 1.754** | **79.1%** |
+| Mishmar | Bush | RF |  8.579 |  1.831 | 78.7% |
+| Mishmar | Bush | LSTM_2h |  8.579 |  1.742 | 79.7% |
+| Mishmar | Rock | RF |  8.280 |  1.847 | 77.6% |
+| Mishmar | Rock | LSTM_2h |  8.280 |  1.765 | 78.6% |
+| **Tzeelim (n=24)** | **All** | **RF** | ** 7.707** | ** 2.342** | **69.7%** |
+| **Tzeelim (n=24)** | **All** | **LSTM_2h** | ** 7.707** | ** 2.291** | **70.5%** |
+| Tzeelim | Bush | RF |  8.146 |  2.398 | 71.4% |
+| Tzeelim | Bush | LSTM_2h |  8.146 |  2.449 | 70.9% |
+| Tzeelim | Rock | RF |  7.269 |  2.285 | 67.9% |
+| Tzeelim | Rock | LSTM_2h |  7.269 |  2.134 | 70.1% |
 
 ## 6. Key Takeaway
 
-Specialized RF models (avg 1.803 °C RMSE, 78.4% improvement) substantially outperform the
-single-logger baseline from Scenario 3 (0.746 °C RMSE, 89.8%), but use 56,668–60,905 rows per region
-vs ~450–1,570 per single logger, making the comparison volume-confounded. Performance is virtually
-identical to the pooled model in Scenario 6 (1.712 °C avg RF), confirming that region-specific
-specialisation adds no measurable benefit over the fully pooled model for RF correction in the
-Judean Desert.
+Specialized models reduce NicheMapR error by about 74–75% (RF avg 2.090 °C RMSE, 73.9% improvement;
+LSTM 2.022 °C, 74.8%), with a larger reduction at Mishmar (RF 78.1%) than at Tzeelim (RF 69.7%).
+The single-logger baseline from Scenario 3 (1.926 °C RMSE, 74.2%) is tested on different held-out
+weeks and only two loggers, so the two are not directly comparable. Performance is virtually
+identical to the pooled model in Scenario 6 (2.090 °C avg RF, 2.023 °C avg LSTM), confirming that region-specific
+specialisation adds no measurable benefit over the fully pooled model in the Judean Desert.

@@ -25,7 +25,7 @@
 #   to the uncorrected NicheMapR baseline.
 #
 # Compare with: Scenario 2 (single logger), Scenario 5 (per-location models)
-# Note: the pooled model uses ~10× more training data than Scenario 2, so
+# Note: the pooled model uses ~7× more training data than Scenario 2, so
 #       the performance difference is not purely due to spatial diversity.
 #
 # Prerequisites:
@@ -60,7 +60,6 @@ SITE_COL    <- "time_series_site"   # column that identifies each logger
 
 # Input data (installed with the package)
 DATA_PATH   <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("beach_splits.csv")
 
 # Where to write results
 RESULTS_DIR <- file.path("inst", "examples", "scenario_4_beach_pooled", "results")
@@ -79,12 +78,21 @@ data <- load_prepared_csv_data(DATA_PATH,
 if ("microhabitat_sun" %in% names(data)) data$microhabitat_sun <- NULL
 
 # ── Step 2: Split into train / validation / test ───────────────────────────────
-# We use pre-defined time blocks shared with Scenario 5 so that results are
-# directly comparable. Each row is labelled "train", "val", or "test".
+# Rows are divided into 7-day blocks, which are randomly assigned to training
+# (75%), validation (12.5%) and test (12.5%). The blocks are drawn separately
+# for each beach location (stratify_col = "location"), so all loggers at a
+# location share the same held-out weeks: during a test week, no logger at
+# that location is in the training set. Scenarios 5 and 8 use the same call
+# and the same SPLIT_SEED, so all three are evaluated on identical test rows.
 #   • train  — rows the model learns from
 #   • val    — rows used to tune the model during training (not seen at test time)
 #   • test   — rows held out to measure final accuracy
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "location",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 cat(sprintf("Train: %d | Validation: %d | Test: %d rows\n",
             nrow(splits$train), nrow(splits$val), nrow(splits$test)))
 
@@ -98,10 +106,14 @@ feature_cols <- get_feature_columns(splits$train)
 # A Random Forest builds many decision trees on random subsets of the data
 # and averages their predictions. It is fast and handles non-linear patterns
 # without requiring data normalisation.
+# train_rf() tries several model settings and keeps the ones that predict the
+# validation weeks best (val_X, val_y).
 rf_model <- train_rf(
-  splits$train[, feature_cols],  # predictor columns for training rows
-  splits$train$residual,         # target: the gap between measured and NicheMapR
-  seed = SEED
+  splits$train[, feature_cols],        # predictor columns for training rows
+  splits$train$residual,               # target: the gap between measured and NicheMapR
+  val_X = splits$val[, feature_cols],  # validation weeks, used to choose the model settings
+  val_y = splits$val$residual,
+  seed  = SEED
 )
 
 # ── Step 5: Train an LSTM neural network ──────────────────────────────────────

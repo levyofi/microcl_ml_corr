@@ -2,7 +2,7 @@
 if (file.exists("R/utils.R")) {
   root <- "."
 } else if (file.exists("../../../R/utils.R")) {
-  root <- "../../..."
+  root <- "../../.."
 } else {
   root <- "../.."
 }
@@ -15,10 +15,8 @@ library(microclCorr)
 library(ggplot2)
 library(ggpubr)
 
-SEED <- 123
 SITE_COL_D <- "site_id"
 DATA_PATH_D <- get_example_data("desert_data_preprocessed.csv")
-SPLITS_PATH_D <- get_example_data("desert_splits.csv")
 SCENARIO_DIR <- file.path(root, "inst", "examples", "scenario_7_desert_specialized")
 RESULTS_DIR <- file.path(SCENARIO_DIR, "results")
 
@@ -26,7 +24,12 @@ data_d <- load_prepared_csv_data(DATA_PATH_D,
   datetime_format = "%Y-%m-%d %H:%M:%S",
   includes_index = TRUE
 )
-splits_d <- load_splits_from_csv(data_d, SPLITS_PATH_D, SITE_COL_D)
+splits_d <- stratified_split_train_val_test(data_d,
+                                            train_pct    = 0.75,
+                                            val_pct      = 0.125,
+                                            stratify_col = "Season",
+                                            block_days   = 7,
+                                            seed         = SPLIT_SEED)
 
 locs_s7 <- c("Mishmar", "Tzeelim")
 sample_sites <- character(0)

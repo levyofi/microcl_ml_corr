@@ -19,6 +19,11 @@
 #   please configure and install the required environment by running:
 #       library(microclCorr)
 #       setup_tensorflow()
+#
+# Note:
+#   This script trains the models, evaluates performance, and outputs CSV results.
+#   To generate diagnostic figures, run plot_scenario_5.R (requires ggplot2,
+#   gridExtra, ggpubr, and cowplot).
 # =============================================================================
 
 helpers_candidates <- c(
@@ -42,7 +47,6 @@ SEED        <- 42
 SITE_COL    <- "time_series_site"
 
 DATA_PATH   <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("beach_splits.csv")
 RESULTS_DIR <- file.path("inst", "examples", "scenario_5_beach_specialized", "results")
 dir.create(RESULTS_DIR, showWarnings = FALSE, recursive = TRUE)
 
@@ -57,9 +61,15 @@ data <- load_prepared_csv_data(DATA_PATH,
 if ("microhabitat_sun" %in% names(data)) data$microhabitat_sun <- NULL
 
 # ── Step 2: Split into train / validation / test ───────────────────────────────
-# Use the SAME pre-defined time blocks as Scenario 4 so that both scenarios
-# are evaluated on identical test rows — enabling a fair comparison.
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+# Use the SAME split call and SPLIT_SEED as Scenario 4 (7-day blocks drawn per
+# beach location, shared by all loggers at that location), so that both
+# scenarios are evaluated on identical test rows — enabling a fair comparison.
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "location",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 
 # ── Step 3: Select predictor columns ──────────────────────────────────────────
 feature_cols <- get_feature_columns(splits$train)
@@ -78,8 +88,11 @@ for (loc in c("Ashkelon", "Range_24", "Rosh_HaNikra")) {
   cat(sprintf("Train: %d | Validation: %d | Test: %d rows\n",
               nrow(train_loc), nrow(val_loc), nrow(test_loc)))
 
-  # Step 4: Train a Random Forest on this location's data only
-  rf_model <- train_rf(train_loc[, feature_cols], train_loc$residual, seed = SEED)
+  # Step 4: Train a Random Forest on this location's data only. The model
+  # settings are chosen on this location's validation weeks.
+  rf_model <- train_rf(train_loc[, feature_cols], train_loc$residual,
+                       val_X = val_loc[, feature_cols], val_y = val_loc$residual,
+                       seed  = SEED)
 
   # Step 5: Train an LSTM on this location's data only
   scaled    <- lstm_scaling(train_loc, val_loc, test_loc)
@@ -131,4 +144,5 @@ write.csv(results_df,
 cat("\nAverage performance by location:\n")
 print(aggregate(cbind(rmse_base, rmse_corr, improvement_pct) ~ location + model,
                 results_df, mean))
+cat("\nNote: To generate figures, run plot_scenario_5.R (requires ggplot2, gridExtra, ggpubr, cowplot).\n")
 cat("=== Scenario 5 complete ===\n")

@@ -3,22 +3,22 @@ suppressPackageStartupMessages({ library(microclCorr); library(ranger); library(
 pkg_base <- ".."; if (!file.exists(file.path(pkg_base, "examples_utility_functions.R"))) pkg_base <- system.file("examples", package = "microclCorr")
 source(file.path(pkg_base, "examples_utility_functions.R"))
 RESULTS_DIR <- "./results"; DATA_PATH <- get_example_data("desert_data_preprocessed.csv")
-SPLITS_PATH <- get_example_data("desert_splits.csv"); SITE_COL <- "site_id"
+SITE_COL <- "site_id"
 data   <- load_prepared_csv_data(DATA_PATH, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
-splits <- load_splits_from_csv(data, SPLITS_PATH, SITE_COL)
+splits <- stratified_split_train_val_test(data,
+                                          train_pct    = 0.75,
+                                          val_pct      = 0.125,
+                                          stratify_col = "Season",
+                                          block_days   = 7,
+                                          seed         = SPLIT_SEED)
 feature_cols <- get_feature_columns(splits$train)
 eval_rows <- list(); pred_dfs <- list(); daily_rows <- list()
 
 for (region in c("Mishmar", "Tzeelim")) {
-  if (region == "Mishmar") {
-    train_reg <- splits$train[grep("Mishm", splits$train$Location), ]
-    val_reg   <- splits$val  [grep("Mishm", splits$val$Location), ]
-    test_reg  <- splits$test [grep("Mishm", splits$test$Location), ]
-  } else {
-    train_reg <- splits$train[splits$train$Location == "Tzeelim", ]
-    val_reg   <- splits$val  [splits$val$Location   == "Tzeelim", ]
-    test_reg  <- splits$test [splits$test$Location  == "Tzeelim", ]
-  }
+  # the same rows as in run_scenario_7.R
+  train_reg <- splits$train[splits$train$Location == region, ]
+  val_reg   <- splits$val  [splits$val$Location   == region, ]
+  test_reg  <- splits$test [splits$test$Location  == region, ]
   scaled    <- lstm_scaling(train_reg, val_reg, test_reg)
   lstm_data <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test, window_size = 2, ts_names_col = SITE_COL)
   rf_test   <- align_test_sets(test_reg, lstm_data$test_dict, lstm_data$index_info, SITE_COL)

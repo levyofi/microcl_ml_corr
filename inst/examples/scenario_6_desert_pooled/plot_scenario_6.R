@@ -6,25 +6,42 @@ library(ggpubr)
 library(gridExtra)
 library(cowplot)
 
-if (!exists("SEED")) SEED <- 123
-if (!exists("load_prepared_csv_data")) {
-  root_dir <- if (file.exists("examples_utility_functions.R")) "." else ".."
-  source(file.path(root_dir, "examples_utility_functions.R"))
+# Load the package and the shared helper functions. The helper file is looked
+# for in the working directory, its parent, inst/examples, and the installed
+# package, so this script can be sourced from the package root, from
+# inst/examples, from this scenario's folder, or from any project folder.
+library(microclCorr)
+if (!exists("find_scenario_dir")) {
+  helpers_candidates <- c(
+    "examples_utility_functions.R",
+    file.path("..", "examples_utility_functions.R"),
+    file.path("inst", "examples", "examples_utility_functions.R"),
+    system.file("examples", "examples_utility_functions.R", package = "microclCorr")
+  )
+  helpers_file <- helpers_candidates[nzchar(helpers_candidates) & file.exists(helpers_candidates)][1]
+  if (is.na(helpers_file)) {
+    stop("Could not locate examples_utility_functions.R.", call. = FALSE)
+  }
+  source(helpers_file)
   library(keras3)
   library(reticulate)
-  library(microclCorr)
 }
 
 cat("\n=== Scenario 6: Desert Pooled ===\n")
-SCENARIO_DIR <- if (dir.exists("scenario_6_desert_pooled")) "scenario_6_desert_pooled" else "."
+# Folder that holds results/ (written by run_scenario_6.R); figures are saved there too.
+SCENARIO_DIR <- find_scenario_dir("scenario_6_desert_pooled")
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 
 DATA_PATH_D   <- get_example_data("desert_data_preprocessed.csv")
-SPLITS_PATH_D <- get_example_data("desert_splits.csv")
 SITE_COL_D    <- "site_id"
 
 data_d <- load_prepared_csv_data(DATA_PATH_D, datetime_format = "%Y-%m-%d %H:%M:%S", includes_index = TRUE)
-splits_d    <- load_splits_from_csv(data_d, SPLITS_PATH_D, SITE_COL_D)
+splits_d    <- stratified_split_train_val_test(data_d,
+                                               train_pct    = 0.75,
+                                               val_pct      = 0.125,
+                                               stratify_col = "Season",
+                                               block_days   = 7,
+                                               seed         = SPLIT_SEED)
 rf_bundle_d   <- load_correction_model(file.path(RESULTS_DIR, "rf_pooled_model.rds"))
 lstm_bundle_d <- load_correction_model(file.path(RESULTS_DIR, "lstm_pooled_model.rds"))
 
@@ -59,7 +76,6 @@ full_df_d_all[[SITE_COL_D]] <- rf_test_d[[SITE_COL_D]]
 
 sites_d        <- unique(rf_test_d[[SITE_COL_D]])
 sites_d_sample <- head(sites_d, 6)
-temp_panels    <- list()
 excerpt_panels <- list()
 hist_panels    <- list()
 daily_ext      <- list()
@@ -75,24 +91,19 @@ for (site in sites_d) {
   daily_ext[[site]]  <- compute_daily_stats(full_df)
 
   if (site %in% sites_d_sample) {
-    temp_panels[[site]]    <- make_pred_plot(head(full_df, 96), site, show_legend = TRUE)
     excerpt_panels[[site]] <- make_pred_plot(head(full_df, 96), site, show_legend = TRUE)
     xlim_site <- range(c(full_df$measured - full_df$base, full_df$measured - full_df$rf, full_df$measured - full_df$lstm), na.rm = TRUE)
     hist_panels[[site]] <- make_residual_hist(full_df, site, xlim = xlim_site, show_strip = TRUE, show_legend = TRUE, strip_text_size = 11)
   }
 }
 
-ggsave(file.path(SCENARIO_DIR, "temporal_predictions_desert_pooled.png"),
-       arrange_with_legend(temp_panels, ncol = 2, legend_pos = "bottom"),
-       width = 14, height = ceiling(length(temp_panels) / 2) * 4, dpi = 300)
-
 ggsave(file.path(SCENARIO_DIR, "prediction_examples_desert_pooled.png"),
        arrange_with_legend(excerpt_panels, ncol = 2, legend_pos = "bottom"),
-       width = 14, height = ceiling(length(excerpt_panels) / 2) * 4, dpi = 300)
+       width = 14, height = ceiling(length(excerpt_panels) / 2) * 4, dpi = 300, bg = "white")
 
 ggsave(file.path(SCENARIO_DIR, "residual_histogram_desert_pooled.png"),
        arrange_with_legend(hist_panels, ncol = 2, legend_pos = "bottom"),
-       width = 14, height = ceiling(length(hist_panels) / 2) * 8, dpi = 300)
+       width = 14, height = ceiling(length(hist_panels) / 2) * 8, dpi = 300, bg = "white")
 
 stats_df <- do.call(rbind, stats_list)
 write.csv(stats_df, file.path(RESULTS_DIR, "logger_temp_stats.csv"), row.names = FALSE)

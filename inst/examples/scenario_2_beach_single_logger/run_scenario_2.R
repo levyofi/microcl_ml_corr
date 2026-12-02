@@ -37,6 +37,7 @@
 #   explicit user instruction. Before running this scenario for the first time,
 #   please configure and install the required environment by running:
 #       library(microclCorr)
+#       setup_tensorflow()
 # Note:
 #   This script trains the models, evaluates performance, and outputs CSV results.
 #   To generate diagnostic figures, run plot_scenario_2.R (requires ggplot2,
@@ -60,7 +61,7 @@ check_lstm_environment()
 library(microclCorr)
 
 # ── Settings ──────────────────────────────────────────────────────────────────
-SEED     <- 123            # fixing the random seed makes results reproducible
+SEED     <- 42             # random seed for model tuning and training
 SITE     <- "Ashkelon 15 m"
 SITE_COL <- "time_series_site"   # column that identifies each logger
 
@@ -95,12 +96,15 @@ temp_stats <- logger_temp_stats(data, paste0("Beach - ", SITE))
 #   12.5% to test (held out to measure final accuracy — never seen during training)
 # Using whole blocks rather than random rows prevents the model from
 # "seeing the future" — each block is either fully in or fully out.
+# SPLIT_SEED is defined once in examples_utility_functions.R and is also used
+# by scenario_2_stats.R and plot_scenario_2.R, so all three scripts hold out
+# the same week: Jul 21–27.
 splits <- split_train_val_test(data,
                                 train_pct  = 0.75,
                                 val_pct    = 0.125,
                                 block_days = 7,
                                 use_blocks = TRUE,
-                                seed       = SEED)
+                                seed       = SPLIT_SEED)
 cat(sprintf("Train: %d | Val: %d | Test: %d rows\n",
             nrow(splits$train), nrow(splits$val), nrow(splits$test)))
 

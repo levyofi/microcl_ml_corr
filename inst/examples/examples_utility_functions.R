@@ -11,32 +11,17 @@ check_lstm_environment <- microclCorr::check_lstm_environment
 
 # ---- Data Splitting & Learning Curves ----
 
-# load_splits_from_csv -----------------------------------------------------------
-# Scenarios 4-8 use a pre-defined CSV file that assigns every row in the dataset
-# to one of three roles: "train" (used to fit the model), "val" (used to tune
-# settings during training), or "test" (held out to measure final accuracy).
-# This function attaches those assignments to the data by matching on timestamp
-# and logger ID, then splits the data into three separate tables.
-load_splits_from_csv <- function(data, splits_csv, site_col, datetime_col = "time") {
-  sp  <- read.csv(splits_csv, stringsAsFactors = FALSE)
-
-  # Standardise timestamp format so rows can be matched across the two files
-  fmt <- function(x) format(as.POSIXct(x, tz = "UTC"), "%Y-%m-%d %H:%M:%S", tz = "UTC")
-  data$.t <- fmt(data[[datetime_col]])
-  sp$.t   <- fmt(sp[[datetime_col]])
-
-  # Join split labels onto the data rows
-  m <- merge(data, sp[, c(".t", site_col, "split")], by = c(".t", site_col), all.x = TRUE)
-  m <- m[order(m[[datetime_col]]), ]
-  m$.t <- NULL
-  cols <- setdiff(names(m), "split")   # keep all columns except the temporary "split" label
-
-  list(
-    train = m[!is.na(m$split) & m$split == "train", cols],
-    val   = m[!is.na(m$split) & m$split == "val",   cols],
-    test  = m[!is.na(m$split) & m$split == "test",  cols]
-  )
-}
+# SPLIT_SEED -----------------------------------------------------------------------
+# Every script of a scenario (training, statistics and plots) must hold out
+# exactly the same weeks. Otherwise the statistics and figures are computed on
+# rows the saved models were trained on, and the errors look far smaller than
+# they are. All eight scenarios therefore take their split seed from here and
+# never set their own (split_train_val_test() in scenarios 1-3,
+# stratified_split_train_val_test() in scenarios 4-8). The run scripts use the
+# same value, 42, as the seed for model tuning and training (SEED). Changing
+# the split seed changes which weeks are held out, so the saved models must
+# then be retrained.
+SPLIT_SEED <- 42
 
 # find_min_training_days ---------------------------------------------------------
 # Answers the question: "How many days of logger data do I actually need?"
@@ -51,7 +36,7 @@ find_min_training_days <- function(splits, lstm_2h, feature_cols,
                                    tolerance     = 0.10,
                                    training_days = c(1, 2, 3, 7, 14, 21, 28, 35, 42),
                                    n_runs        = 5,
-                                   seed          = 123) {
+                                   seed          = 42) {
   library(ggplot2)
 
   # Reference RMSE: performance with all available training data
@@ -195,7 +180,8 @@ logger_temp_stats <- function(data_subset, label) {
 make_residual_hist <- function(full_df, title_str, has_lstm = TRUE,
                                xlim = NULL, show_strip = TRUE, show_legend = TRUE,
                                panel_letter = NULL, panel_letters = NULL,
-                               axis_title_size = 18, axis_text_size = 15, strip_text_size = 11) {
+                               axis_title_size = 18, axis_text_size = 15, strip_text_size = 11,
+                               title_size = 20) {
   required <- c("measured", "base", "rf")
   missing  <- setdiff(required, names(full_df))
   if (length(missing) > 0)
@@ -258,7 +244,7 @@ make_residual_hist <- function(full_df, title_str, has_lstm = TRUE,
       fill  = NULL) +
     ggplot2::theme_minimal(base_size = 14) +
     ggplot2::theme(
-      plot.title       = ggplot2::element_text(face = "bold", hjust = 0.5, size = 20),
+      plot.title       = ggplot2::element_text(face = "bold", hjust = 0.5, size = title_size),
       axis.title       = ggplot2::element_text(face = "bold", size = axis_title_size),
       axis.text        = ggplot2::element_text(size = axis_text_size),
       legend.position  = "none",
@@ -280,8 +266,16 @@ make_residual_hist <- function(full_df, title_str, has_lstm = TRUE,
                                  hjust = -0.3, vjust = 1.3, fontface = "bold", size = 6,
                                  inherit.aes = FALSE)
   } else if (!is.null(panel_letter)) {
-    p <- p + ggplot2::annotate("text", x = -Inf, y = Inf, label = panel_letter,
-                                hjust = -0.3, vjust = 1.3, fontface = "bold", size = 6)
+    # one letter per logger or location, drawn in the top panel only
+    ann_df <- data.frame(
+      model = factor(model_levels[1], levels = model_levels),
+      label = panel_letter,
+      x = -Inf,
+      y = Inf
+    )
+    p <- p + ggplot2::geom_text(data = ann_df, ggplot2::aes(x = x, y = y, label = label),
+                                 hjust = -0.3, vjust = 1.3, fontface = "bold", size = 6,
+                                 inherit.aes = FALSE)
   }
 
   return(p)
@@ -424,18 +418,43 @@ print_daily_stats <- function(ds, label) {
 # Combine a list of ggplot panels into a grid with a single common legend.
 # Avoids ggpubr multi-page list returns and works seamlessly with ggsave().
 arrange_with_legend <- function(panels, ncol = 2, nrow = NULL, legend_pos = "bottom") {
-  panels <- unname(panels)
-  first_p <- NULL
-  for (p in panels) {
-    if (!is.null(p)) { first_p <- p; break }
+  panels <- Filter(Negate(is.null), unname(panels))
+  if (length(panels) == 0) {
+    stop("arrange_with_legend(): there are no panels to arrange.", call. = FALSE)
   }
-  leg <- ggpubr::get_legend(first_p)
+  # Without an explicit number of rows, ggarrange() puts only `ncol` panels on a
+  # page and returns a LIST of pages, which cannot be drawn as one figure (the
+  # saved image is then empty apart from the legend). Always fill one page.
+  if (is.null(nrow)) nrow <- ceiling(length(panels) / ncol)
+  leg <- ggpubr::get_legend(panels[[1]])
   p_grid <- ggpubr::ggarrange(plotlist = panels, ncol = ncol, nrow = nrow, legend = "none")
+  if (is.null(leg)) return(p_grid)   # panels drawn without a legend
   if (legend_pos == "top") {
     ggpubr::ggarrange(leg, p_grid, ncol = 1, heights = c(0.08, 1))
   } else {
     ggpubr::ggarrange(p_grid, leg, ncol = 1, heights = c(1, 0.08))
   }
+}
+
+# find_scenario_dir --------------------------------------------------------------
+# Returns the folder that holds a scenario's results/ sub-folder, so that the
+# plot scripts find the models saved by run_scenario_N.R wherever they are run
+# from, and write their figures next to those results:
+#   - the package root, or any project folder in which run_scenario_N.R was
+#     sourced            -> inst/examples/<scenario>
+#   - inst/examples      -> <scenario>
+#   - the scenario's own folder -> "."
+find_scenario_dir <- function(scenario_name) {
+  candidates <- c(file.path("inst", "examples", scenario_name), scenario_name)
+  if (basename(normalizePath(".")) == scenario_name) candidates <- c(candidates, ".")
+  has_results <- dir.exists(file.path(candidates, "results"))
+  if (!any(has_results)) {
+    stop(sprintf(
+      "No results found for '%s'. Run its run_scenario script first, from the same working directory. Looked in: %s",
+      scenario_name, paste(file.path(candidates, "results"), collapse = ", ")
+    ), call. = FALSE)
+  }
+  candidates[has_results][1]
 }
 
 # get_example_data -------------------------------------------------------------

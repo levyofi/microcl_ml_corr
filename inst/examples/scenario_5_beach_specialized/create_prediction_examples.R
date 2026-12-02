@@ -2,7 +2,7 @@
 if (file.exists("R/utils.R")) {
   root <- "."
 } else if (file.exists("../../../R/utils.R")) {
-  root <- "../../..."
+  root <- "../../.."
 } else {
   root <- "../.."
 }
@@ -15,9 +15,7 @@ library(microclCorr)
 library(ggplot2)
 library(ggpubr)
 
-SEED <- 123
 DATA_PATH_B <- get_example_data("Beach_data_preprocessed.csv")
-SPLITS_PATH_B <- get_example_data("beach_splits.csv")
 SCENARIO_DIR <- file.path(root, "inst", "examples", "scenario_5_beach_specialized")
 RESULTS_DIR <- file.path(SCENARIO_DIR, "results")
 SITE_COL_B <- "time_series_site"
@@ -28,7 +26,12 @@ data_b <- load_prepared_csv_data(DATA_PATH_B,
   includes_index = TRUE
 )
 if ("microhabitat_sun" %in% names(data_b)) data_b$microhabitat_sun <- NULL
-splits_b <- load_splits_from_csv(data_b, SPLITS_PATH_B, SITE_COL_B)
+splits_b <- stratified_split_train_val_test(data_b,
+                                            train_pct    = 0.75,
+                                            val_pct      = 0.125,
+                                            stratify_col = "location",
+                                            block_days   = 7,
+                                            seed         = SPLIT_SEED)
 
 locs_s5 <- c("Ashkelon", "Range_24", "Rosh_HaNikra")
 excerpt_panels <- list()

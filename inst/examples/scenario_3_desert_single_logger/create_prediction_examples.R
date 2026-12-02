@@ -2,7 +2,7 @@
 if (file.exists("R/utils.R")) {
   root <- "."
 } else if (file.exists("../../../R/utils.R")) {
-  root <- "../../..."
+  root <- "../../.."
 } else {
   root <- "../.."
 }
@@ -15,7 +15,6 @@ library(microclCorr)
 library(ggplot2)
 library(ggpubr)
 
-SEED <- 123
 SITE_COL_3 <- "site_id"
 DATA_PATH <- get_example_data("desert_data_preprocessed.csv")
 SCENARIO_DIR <- file.path(root, "inst", "examples", "scenario_3_desert_single_logger")
@@ -37,7 +36,7 @@ for (task in tasks_s3) {
 
   splits <- split_train_val_test(data,
     train_pct = 0.75, val_pct = 0.125,
-    block_days = 7, use_blocks = TRUE, seed = SEED
+    block_days = 7, use_blocks = TRUE, seed = SPLIT_SEED
   )
   feature_cols <- get_feature_columns(splits$train)
   scaled <- lstm_scaling(splits$train, splits$val, splits$test)

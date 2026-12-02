@@ -15,7 +15,8 @@ SCENARIO_DIR <- "."
 RESULTS_DIR  <- file.path(SCENARIO_DIR, "results")
 DATA_PATH    <- get_example_data("Harod_dataset.csv")
 
-SEED <- 42
+# The split uses SPLIT_SEED (from examples_utility_functions.R), the same seed
+# as run_scenario_1.R, so the statistics are computed on the held-out week.
 
 tasks <- list(
   list(name = "harod2_air", site = "harod2_air.csv", title = "Air (1m)"),
@@ -33,7 +34,7 @@ for (task in tasks) {
   data <- data[data$time_series_doc == task$site, ]
   
   splits <- split_train_val_test(data, train_pct = 0.75, val_pct = 0.125,
-                                 block_days = 7, use_blocks = TRUE, seed = SEED)
+                                 block_days = 7, use_blocks = TRUE, seed = SPLIT_SEED)
   feature_cols <- get_feature_columns(splits$train)
   scaled       <- lstm_scaling(splits$train, splits$val, splits$test)
   lstm_2h      <- lstm_specific_preprocessing(scaled$train, scaled$val, scaled$test, window_size = 2, ts_names_col = "time_series_doc")

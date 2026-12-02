@@ -7,7 +7,7 @@
 
 Physical models are fundamental tools for understanding how species interact with their thermal environment. By simulating temperatures from first principles — solar radiation, wind, terrain geometry, and heat transfer — they provide mechanistic insight that purely statistical approaches cannot. However, in microhabitats with complex heat-balance conditions not yet fully captured by current physical models, or poor parameterizations due to low-resolution input data, a residual gap remains between model predictions and field measurements.
 
-`microclCorr` bridges that gap using machine learning. Rather than modifying or replacing the physical model, it learns to predict and correct the residual error from a small set of temperature logger measurements. This eliminates the need to manually re-parameterise the physical model for each specific microhabitat. The package includes case studies where ML reduced prediction errors by **58% to 90%** across Mediterranean, coastal, and desert environments.
+`microclCorr` bridges that gap using machine learning. Rather than modifying or replacing the physical model, it learns to predict and correct the residual error from a small set of temperature logger measurements. This eliminates the need to manually re-parameterise the physical model for each specific microhabitat. The package includes case studies where ML reduced prediction errors by about **60% to 90%** across Mediterranean, coastal, and desert environments.
 
 ---
 
